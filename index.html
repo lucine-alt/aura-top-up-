@@ -391,7 +391,7 @@ import {
  GoogleAuthProvider,
  signInWithPopup,
  signOut,
- onAuthStateChanged
+  
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
@@ -399,6 +399,7 @@ import {
  collection,
  addDoc,
  getDocs,
+   onSnapshot,
  query,
  where,
  serverTimestamp,
@@ -487,6 +488,13 @@ onAuthStateChanged(auth,user=>{
   "hidden",
   !user||user.email!==adminEmail
  );
+
+ if(user && user.email===adminEmail){
+  window.startLiveOrders();
+ }else if(unsubscribeOrders){
+  unsubscribeOrders();
+  unsubscribeOrders=null;
+ }
 
 });
 
@@ -766,6 +774,65 @@ window.loadAdminOrders=async()=>{
  const user=auth.currentUser;
  const output=document.getElementById("ordersList");
 
+let unsubscribeOrders = null;
+
+window.startLiveOrders = () => {
+ const user = auth.currentUser;
+
+ if(!user || user.email !== adminEmail) return;
+
+ if(unsubscribeOrders) unsubscribeOrders();
+
+ let firstLoad = true;
+
+ unsubscribeOrders = onSnapshot(
+  collection(db, "Orders"),
+  (snapshot) => {
+
+   loadAdminOrders();
+
+   if(firstLoad){
+    firstLoad = false;
+    return;
+   }
+
+   snapshot.docChanges().forEach((change) => {
+    if(change.type === "added"){
+     alert("🔔 AURA TOP UP - New Order Received!");
+    }
+   });
+
+  },
+  (error) => console.log("Live Orders Error:", error)
+ );
+};
+
+window.startLiveOrders = () => {
+ const user = auth.currentUser;
+
+ if(!user || user.email !== adminEmail) return;
+
+ if(unsubscribeOrders) unsubscribeOrders();
+
+ unsubscribeOrders = onSnapshot(
+  collection(db, "Orders"),
+  (snapshot) => {
+   loadAdminOrders();
+
+   snapshot.docChanges().forEach((change) => {
+    if(change.type === "added"){
+     const order = change.doc.data();
+
+     if(order.uid !== user.uid){
+      alert("🔔 New Order Received!");
+     }
+    }
+   });
+  },
+  (error) => console.log("Live Orders Error:", error)
+ );
+};
+  
  if(!user||user.email!==adminEmail){
   alert("Admin access only!");
   return;
