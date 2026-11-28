@@ -478,24 +478,27 @@ window.logout=async()=>{
 };
 
 
-onAuthStateChanged(auth,user=>{
+onAuthStateChanged(auth, (user) => {
+  console.log("Auth User:", user);
 
- document.getElementById("userInfo").textContent=
- user?user.email:"Not logged in";
+  const info = document.getElementById("userInfo");
 
- document.getElementById("adminDashboard")
- .classList.toggle(
-  "hidden",
-  !user||user.email!==adminEmail
- );
+  if (info) {
+    info.textContent = user ? user.email : "Not logged in";
+  }
 
- if(user && user.email===adminEmail){
-  window.startLiveOrders();
- }else if(unsubscribeOrders){
-  unsubscribeOrders();
-  unsubscribeOrders=null;
- }
+  document.getElementById("adminDashboard")
+    .classList.toggle(
+      "hidden",
+      !user || user.email !== adminEmail
+    );
 
+  if (user && user.email === adminEmail) {
+    window.startLiveOrders();
+  } else if (unsubscribeOrders) {
+    unsubscribeOrders();
+    unsubscribeOrders = null;
+  }
 });
 
 
