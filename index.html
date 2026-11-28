@@ -325,7 +325,9 @@ footer{
 <div class="panel">
  <h3>👤 My Account</h3>
  <p id="userInfo">Not logged in</p>
+
  <button onclick="login()">Google Login</button>
+
  <button onclick="logout()" style="background:#51466d">
   Logout
  </button>
@@ -382,6 +384,8 @@ footer{
 
 <script type="module">
 
+// FIREBASE IMPORTS
+
 import {
  initializeApp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -391,7 +395,7 @@ import {
  GoogleAuthProvider,
  signInWithPopup,
  signOut,
-  
+ onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
@@ -399,7 +403,7 @@ import {
  collection,
  addDoc,
  getDocs,
-   onSnapshot,
+ onSnapshot,
  query,
  where,
  serverTimestamp,
@@ -407,6 +411,8 @@ import {
  updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+
+// FIREBASE CONFIG
 
 const firebaseConfig={
  apiKey:"AIzaSyDkCgqgLy2GC_kNbReVdzUnyULYnNEYjkI",
@@ -419,6 +425,8 @@ const firebaseConfig={
 };
 
 
+// INITIALIZE
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
@@ -430,8 +438,13 @@ let selectedGame="Mobile Legends";
 let selectedPackage="";
 let selectedPrice=0;
 
+let unsubscribeOrders=null;
+
+
+// SELECT GAME
 
 window.selectGame=(name,element)=>{
+
  selectedGame=name;
 
  document.getElementById("game").value=name;
@@ -440,10 +453,14 @@ window.selectGame=(name,element)=>{
  .forEach(card=>card.classList.remove("selected"));
 
  element.classList.add("selected");
+
 };
 
 
+// SELECT PACKAGE
+
 window.selectPackage=(name,price,element)=>{
+
  selectedPackage=name;
  selectedPrice=price;
 
@@ -456,127 +473,84 @@ window.selectPackage=(name,price,element)=>{
  .forEach(card=>card.classList.remove("selected"));
 
  element.classList.add("selected");
+
 };
+
+
+// GOOGLE LOGIN
 
 window.login=async()=>{
+
  try{
+
   const result=await signInWithPopup(auth,provider);
+
   alert("Google Login Success: "+result.user.email);
+
  }catch(error){
+
   alert("Login Error: "+error.code+"\n"+error.message);
+
  }
+
 };
 
+
+// LOGOUT
 
 window.logout=async()=>{
+
  try{
+
   await signOut(auth);
   alert("Logged out");
+
  }catch(error){
-  alert(error.message);
+
+  alert("Logout Error: "+error.message);
+
  }
+
 };
 
 
-onAuthStateChanged(auth, (user) => {
-  console.log("Auth User:", user);
+// AUTH STATE
 
-  const info = document.getElementById("userInfo");
+onAuthStateChanged(auth, (user)=>{
 
-  if (info) {
-    info.textContent = user ? user.email : "Not logged in";
+ const info=document.getElementById("userInfo");
+
+ if(info){
+  info.textContent=user ? user.email : "Not logged in";
+ }
+
+ document.getElementById("adminDashboard")
+ .classList.toggle(
+  "hidden",
+  !user || user.email!==adminEmail
+ );
+
+ if(user && user.email===adminEmail){
+
+  window.startLiveOrders();
+
+ }else{
+
+  if(unsubscribeOrders){
+   unsubscribeOrders();
+   unsubscribeOrders=null;
   }
 
-  document.getElementById("adminDashboard")
-    .classList.toggle(
-      "hidden",
-      !user || user.email !== adminEmail
-    );
+ }
 
-  if (user && user.email === adminEmail) {
-    window.startLiveOrders();
-  } else if (unsubscribeOrders) {
-    unsubscribeOrders();
-    unsubscribeOrders = null;
-  }
 });
 
-setTimeout(()=>{
- alert("Current User: "+(auth.currentUser?.email || "NULL"));
-},2000);
-window.submitOrder=async(event)=>{
- event.preventDefault();
 
- const user=auth.currentUser;
-
- if(!user){
-  alert("Please login first.");
-  return;
- }
-
- if(!selectedPackage||!selectedPrice){
-  alert("Please select a package.");
-  return;
- }
-
- if(selectedGame!=="Mobile Legends"){
-  alert("This game is not available yet.");
-  return;
- }
-
- const playerId=
- document.getElementById("playerId").value.trim();
-
- const serverId=
- document.getElementById("serverId").value.trim();
-
- const paymentMethod=
- document.getElementById("payment").value;
-
- if(!playerId||!paymentMethod){
-  alert("Complete required fields.");
-  return;
- }
-
- try{
-
-  await addDoc(collection(db,"Orders"),{
-   uid:user.uid,
-   email:user.email,
-   game:selectedGame,
-   product:selectedPackage,
-   price:selectedPrice,
-   playerId:playerId,
-   serverId:serverId,
-   paymentMethod:paymentMethod,
-   isDemo:true,
-   status:"Pending",
-   createdAt:serverTimestamp()
-  });
-
-  alert("Demo Order Submitted!");
-
-  document.getElementById("orderForm").reset();
-
-  document.getElementById("game").value=selectedGame;
-  document.getElementById("package").value="";
-  document.getElementById("price").value="";
-
-  selectedPackage="";
-  selectedPrice=0;
-
-  await loadMyOrders();
-
- }catch(error){
-  alert("Order Error: "+error.message);
- }
-
-};
-
+// DATE FORMAT
 
 function dateText(timestamp){
 
- if(!timestamp||!timestamp.toDate){
+ if(!timestamp || !timestamp.toDate){
   return "Date unavailable";
  }
 
@@ -585,8 +559,7 @@ function dateText(timestamp){
 }
 
 
-// Order status sorting:
-// Pending first, Completed below, Cancelled last.
+// SORT ORDERS
 
 function sortOrders(orders){
 
@@ -616,8 +589,11 @@ function sortOrders(orders){
  });
 
  return orders;
+
 }
 
+
+// CREATE ORDER CARD
 
 function makeOrderCard(id,data,isAdmin){
 
@@ -633,22 +609,13 @@ function makeOrderCard(id,data,isAdmin){
  const details=[
 
   "Email: "+(data.email||"-"),
-
   "Game: "+(data.game||"-"),
-
   "Package: "+(data.product||"-"),
-
   "Price: "+(data.price??"-")+" MMK",
-
   "Player ID: "+(data.playerId||"-"),
-
   "Server ID: "+(data.serverId||"-"),
-
   "Payment Method: "+(data.paymentMethod||"-"),
-
-  "Transaction ID: "+
-  (data.transactionId||data.translationId||"-"),
-
+  "Transaction ID: "+(data.transactionId||data.translationId||"-"),
   "Date: "+dateText(data.createdAt)
 
  ];
@@ -660,7 +627,6 @@ function makeOrderCard(id,data,isAdmin){
   item.appendChild(line);
 
  });
-
 
  const currentStatus=data.status||"Pending";
 
@@ -682,7 +648,6 @@ function makeOrderCard(id,data,isAdmin){
  if(isAdmin){
 
   const select=document.createElement("select");
-  select.className="status-select";
 
   ["Pending","Completed","Cancelled"].forEach(value=>{
 
@@ -697,7 +662,6 @@ function makeOrderCard(id,data,isAdmin){
    select.appendChild(option);
 
   });
-
 
   const save=document.createElement("button");
   save.className="save-status";
@@ -715,7 +679,6 @@ function makeOrderCard(id,data,isAdmin){
  return item;
 
 }
-
 
 
 // MY ORDERS
@@ -771,74 +734,65 @@ window.loadMyOrders=async()=>{
 };
 
 
+// ADMIN ORDER DISPLAY
 
-// ADMIN ORDERS + STATISTICS
+function renderAdminOrders(snapshot){
+
+ const output=document.getElementById("ordersList");
+
+ output.innerHTML="";
+
+ const orders=snapshot.docs.slice();
+
+ let pending=0;
+ let completed=0;
+ let cancelled=0;
+
+ orders.forEach(orderDoc=>{
+
+  const status=orderDoc.data().status;
+
+  if(status==="Pending")pending++;
+  if(status==="Completed")completed++;
+  if(status==="Cancelled")cancelled++;
+
+ });
+
+ document.getElementById("totalOrders").textContent=orders.length;
+ document.getElementById("pendingOrders").textContent=pending;
+ document.getElementById("completedOrders").textContent=completed;
+ document.getElementById("cancelledOrders").textContent=cancelled;
+
+ if(orders.length===0){
+  output.textContent="No orders found.";
+  return;
+ }
+
+ sortOrders(orders);
+
+ orders.forEach(orderDoc=>{
+
+  output.appendChild(
+   makeOrderCard(
+    orderDoc.id,
+    orderDoc.data(),
+    true
+   )
+  );
+
+ });
+
+}
+
+
+// LOAD ADMIN ORDERS
 
 window.loadAdminOrders=async()=>{
 
  const user=auth.currentUser;
  const output=document.getElementById("ordersList");
 
-let unsubscribeOrders = null;
-
-window.startLiveOrders = () => {
- const user = auth.currentUser;
-
- if(!user || user.email !== adminEmail) return;
-
- if(unsubscribeOrders) unsubscribeOrders();
-
- let firstLoad = true;
-
- unsubscribeOrders = onSnapshot(
-  collection(db, "Orders"),
-  (snapshot) => {
-
-   loadAdminOrders();
-
-   if(firstLoad){
-    firstLoad = false;
-    return;
-   }
-
-   snapshot.docChanges().forEach((change) => {
-    if(change.type === "added"){
-     alert("🔔 AURA TOP UP - New Order Received!");
-    }
-   });
-
-  },
-  (error) => console.log("Live Orders Error:", error)
- );
-};
-
-window.startLiveOrders = () => {
- const user = auth.currentUser;
-
- if(!user || user.email !== adminEmail) return;
-
- if(unsubscribeOrders) unsubscribeOrders();
-
- unsubscribeOrders = onSnapshot(
-  collection(db, "Orders"),
-  (snapshot) => {
-   loadAdminOrders();
-
-   snapshot.docChanges().forEach((change) => {
-    if(change.type === "added"){
-     const order = change.doc.data();
-
-     if(order.uid !== user.uid){
-      alert("🔔 New Order Received!");
-     }
-    }
-   });
-  },
-  (error) => console.log("Live Orders Error:", error)
- );
-};
-  
- if(!user||user.email!==adminEmail){
+ if(!user || user.email!==adminEmail){
   alert("Admin access only!");
   return;
  }
@@ -849,64 +803,7 @@ window.startLiveOrders = () => {
 
   const snapshot=await getDocs(collection(db,"Orders"));
 
-  output.innerHTML="";
-
-  if(snapshot.empty){
-
-   document.getElementById("totalOrders").textContent=0;
-   document.getElementById("pendingOrders").textContent=0;
-   document.getElementById("completedOrders").textContent=0;
-   document.getElementById("cancelledOrders").textContent=0;
-
-   output.textContent="No orders found.";
-   return;
-
-  }
-
-  const orders=snapshot.docs.slice();
-
-  let pending=0;
-  let completed=0;
-  let cancelled=0;
-
-  orders.forEach(orderDoc=>{
-
-   const status=orderDoc.data().status;
-
-   if(status==="Pending") pending++;
-   if(status==="Completed") completed++;
-   if(status==="Cancelled") cancelled++;
-
-  });
-
-
-  document.getElementById("totalOrders").textContent=
-   orders.length;
-
-  document.getElementById("pendingOrders").textContent=
-   pending;
-
-  document.getElementById("completedOrders").textContent=
-   completed;
-
-  document.getElementById("cancelledOrders").textContent=
-   cancelled;
-
-
-  sortOrders(orders);
-
-  orders.forEach(orderDoc=>{
-
-   output.appendChild(
-    makeOrderCard(
-     orderDoc.id,
-     orderDoc.data(),
-     true
-    )
-   );
-
-  });
-
+  renderAdminOrders(snapshot);
 
  }catch(error){
 
@@ -917,6 +814,135 @@ window.startLiveOrders = () => {
 };
 
 
+// LIVE ORDER NOTIFICATION
+
+window.startLiveOrders=()=>{
+
+ const user=auth.currentUser;
+
+ if(!user || user.email!==adminEmail)return;
+
+ if(unsubscribeOrders){
+  unsubscribeOrders();
+  unsubscribeOrders=null;
+ }
+
+ let firstLoad=true;
+
+ unsubscribeOrders=onSnapshot(
+  collection(db,"Orders"),
+
+  (snapshot)=>{
+
+   renderAdminOrders(snapshot);
+
+   if(firstLoad){
+    firstLoad=false;
+    return;
+   }
+
+   snapshot.docChanges().forEach(change=>{
+
+    if(change.type==="added"){
+
+     const order=change.doc.data();
+
+     if(order.uid!==user.uid){
+      alert("🔔 AURA TOP UP - New Order Received!");
+     }
+
+    }
+
+   });
+
+  },
+
+  (error)=>{
+   document.getElementById("ordersList").textContent=
+   "Live Orders Error: "+error.message;
+  }
+
+ );
+
+};
+
+
+// SUBMIT DEMO ORDER
+
+window.submitOrder=async(event)=>{
+
+ event.preventDefault();
+
+ const user=auth.currentUser;
+
+ if(!user){
+  alert("Please login first.");
+  return;
+ }
+
+ if(!selectedPackage || !selectedPrice){
+  alert("Please select a package.");
+  return;
+ }
+
+ if(selectedGame!=="Mobile Legends"){
+  alert("This game is not available yet.");
+  return;
+ }
+
+ const playerId=
+ document.getElementById("playerId").value.trim();
+
+ const serverId=
+ document.getElementById("serverId").value.trim();
+
+ const paymentMethod=
+ document.getElementById("payment").value;
+
+ if(!playerId || !paymentMethod){
+  alert("Complete required fields.");
+  return;
+ }
+
+ try{
+
+  await addDoc(collection(db,"Orders"),{
+
+   uid:user.uid,
+   email:user.email,
+   game:selectedGame,
+   product:selectedPackage,
+   price:selectedPrice,
+   playerId:playerId,
+   serverId:serverId,
+   paymentMethod:paymentMethod,
+   isDemo:true,
+   status:"Pending",
+   createdAt:serverTimestamp()
+
+  });
+
+  alert("Demo Order Submitted!");
+
+  document.getElementById("orderForm").reset();
+
+  document.getElementById("game").value=selectedGame;
+  document.getElementById("package").value="";
+  document.getElementById("price").value="";
+
+  selectedPackage="";
+  selectedPrice=0;
+
+  await loadMyOrders();
+
+ }catch(error){
+
+  alert("Order Error: "+error.message);
+
+ }
+
+};
+
 
 // CHANGE ORDER STATUS
 
@@ -924,7 +950,7 @@ window.changeStatus=async(id,newStatus,button)=>{
 
  const user=auth.currentUser;
 
- if(!user||user.email!==adminEmail){
+ if(!user || user.email!==adminEmail){
   alert("Admin access only!");
   return;
  }
