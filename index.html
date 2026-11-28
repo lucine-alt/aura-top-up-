@@ -391,11 +391,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
- getAuth,
- GoogleAuthProvider,
- signInWithPopup,
- signOut,
- onAuthStateChanged
+getAuth,
+GoogleAuthProvider,
+signInWithRedirect,
+getRedirectResult,
+signOut,
+onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
@@ -431,7 +432,16 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
-
+getRedirectResult(auth)
+ .then((result)=>{
+  if(result && result.user){
+   alert("Google Login Success: "+result.user.email);
+  }
+ })
+ .catch((error)=>{
+  alert("Redirect Error: "+error.code+"\n"+error.message);
+ });
+  
 const adminEmail="ak0061266@gmail.com";
 
 let selectedGame="Mobile Legends";
@@ -480,19 +490,11 @@ window.selectPackage=(name,price,element)=>{
 // GOOGLE LOGIN
 
 window.login=async()=>{
-
- try{
-
-  const result=await signInWithPopup(auth,provider);
-
-  alert("Google Login Success: "+result.user.email);
-
- }catch(error){
-
-  alert("Login Error: "+error.code+"\n"+error.message);
-
- }
-
+try{
+await signInWithRedirect(auth,provider);
+}catch(error){
+alert("Login Error: "+error.code+"\n"+error.message);
+}
 };
 
 
