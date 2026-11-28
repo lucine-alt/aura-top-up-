@@ -501,7 +501,9 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-
+setTimeout(()=>{
+ alert("Current User: "+(auth.currentUser?.email || "NULL"));
+},2000);
 window.submitOrder=async(event)=>{
  event.preventDefault();
 
