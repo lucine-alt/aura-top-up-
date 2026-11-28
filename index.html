@@ -458,12 +458,12 @@ window.selectPackage=(name,price,element)=>{
  element.classList.add("selected");
 };
 
-
 window.login=async()=>{
  try{
-  await signInWithPopup(auth,provider);
+  const result=await signInWithPopup(auth,provider);
+  alert("Google Login Success: "+result.user.email);
  }catch(error){
-  alert("Login Error: "+error.message);
+  alert("Login Error: "+error.code+"\n"+error.message);
  }
 };
 
