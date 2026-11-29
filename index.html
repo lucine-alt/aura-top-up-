@@ -212,8 +212,7 @@ footer{
 <body>
 
 <header>
- <div class="logo">AURA TOP UP</div>
- <button onclick="login()">Google Login</button>
+ <div class="logo">👑 AURA TOP UP</div>
 </header>
 
 <div class="container">
@@ -322,9 +321,33 @@ footer{
 
 </form>
 
-<div class="panel">
- <h3>👤 My Account</h3>
- <p id="userInfo">Not logged in</p>
+<div class="panel" id="accountPanel">
+ <h3>👤 MY ACCOUNT</h3>
+
+ <div id="loggedOut">
+  <button class="full" onclick="login()">
+   🌐 Continue with Google
+  </button>
+ </div>
+
+ <div id="loggedIn" class="hidden"
+ style="text-align:center;padding:15px">
+
+  <img id="profilePic"
+  src=""
+  style="width:85px;height:85px;border-radius:50%;
+  border:3px solid #a78bfa;object-fit:cover">
+
+  <h3 id="profileName"></h3>
+  <p id="userInfo"></p>
+
+  <button onclick="logout()"
+  style="background:#51466d">
+   Logout
+  </button>
+
+ </div>
+</div>
 
  <button onclick="login()">Google Login</button>
 
@@ -378,8 +401,32 @@ footer{
 </div>
 
 <footer>
- AURA TOP UP © 2026<br>
- Demo Store • All Rights Reserved
+<div class="panel" style="text-align:center">
+
+ <h3>🌐 FOLLOW US</h3>
+
+ <a href="https://www.facebook.com/share/1E28uCpwvV/fb"
+ target="_blank">
+ <button style="background:#1877f2">
+ Facebook
+ </button>
+ </a>
+
+ <a href="https://www.youtube.com/@lunaprincezenxyt"
+ target="_blank">
+ <button style="background:#ff0000">
+ YouTube
+ </button>
+ </a>
+
+ <a href="https://t.me/pouk_sa_969"
+ target="_blank">
+ <button style="background:#229ED9">
+ Telegram
+ </button>
+ </a>
+
+</div>
 </footer>
 
 
@@ -611,12 +658,23 @@ window.logout=async()=>{
 
 onAuthStateChanged(auth,(user)=>{
 
- const info=document.getElementById("userInfo");
+ const loggedOut=document.getElementById("loggedOut");
+ const loggedIn=document.getElementById("loggedIn");
 
- if(info){
-  info.textContent=user
-   ? user.email
-   : "Not logged in";
+ loggedOut.classList.toggle("hidden",!!user);
+ loggedIn.classList.toggle("hidden",!user);
+
+ if(user){
+
+  document.getElementById("profilePic").src=
+   user.photoURL || "";
+
+  document.getElementById("profileName").textContent=
+   user.displayName || "AURA User";
+
+  document.getElementById("userInfo").textContent=
+   user.email || "";
+
  }
 
  const isAdmin=
@@ -627,16 +685,12 @@ onAuthStateChanged(auth,(user)=>{
  .classList.toggle("hidden",!isAdmin);
 
  if(isAdmin){
-
   window.startLiveOrders();
-
  }else{
-
   if(unsubscribeOrders){
    unsubscribeOrders();
    unsubscribeOrders=null;
   }
-
  }
 
 });
