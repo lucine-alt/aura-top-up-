@@ -382,6 +382,7 @@ footer{
  Demo Store • All Rights Reserved
 </footer>
 
+
 <script type="module">
 
 // FIREBASE IMPORTS
@@ -391,12 +392,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
-getAuth,
-GoogleAuthProvider,
-signInWithRedirect,
-getRedirectResult,
-signOut,
-onAuthStateChanged
+ getAuth,
+ GoogleAuthProvider,
+ signInWithRedirect,
+ getRedirectResult,
+ signOut,
+ onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
@@ -432,16 +433,31 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
+
+
+// REDIRECT RESULT
+
 getRedirectResult(auth)
- .then((result)=>{
-  if(result && result.user){
-   alert("Google Login Success: "+result.user.email);
-  }
- })
- .catch((error)=>{
-  alert("Redirect Error: "+error.code+"\n"+error.message);
- });
-  
+.then((result)=>{
+
+ if(result && result.user){
+  alert("Google Login Success: "+result.user.email);
+ }
+
+})
+.catch((error)=>{
+
+ alert(
+  "Redirect Error: "+
+  error.code+"\n"+
+  error.message
+ );
+
+});
+
+
+// SETTINGS
+
 const adminEmail="ak0061266@gmail.com";
 
 let selectedGame="Mobile Legends";
@@ -490,11 +506,21 @@ window.selectPackage=(name,price,element)=>{
 // GOOGLE LOGIN
 
 window.login=async()=>{
-try{
-await signInWithRedirect(auth,provider);
-}catch(error){
-alert("Login Error: "+error.code+"\n"+error.message);
-}
+
+ try{
+
+  await signInWithRedirect(auth,provider);
+
+ }catch(error){
+
+  alert(
+   "Login Error: "+
+   error.code+"\n"+
+   error.message
+  );
+
+ }
+
 };
 
 
@@ -504,7 +530,13 @@ window.logout=async()=>{
 
  try{
 
+  if(unsubscribeOrders){
+   unsubscribeOrders();
+   unsubscribeOrders=null;
+  }
+
   await signOut(auth);
+
   alert("Logged out");
 
  }catch(error){
@@ -518,7 +550,7 @@ window.logout=async()=>{
 
 // AUTH STATE
 
-onAuthStateChanged(auth, (user)=>{
+onAuthStateChanged(auth,(user)=>{
 
  const info=document.getElementById("userInfo");
 
@@ -654,6 +686,7 @@ function makeOrderCard(id,data,isAdmin){
   ["Pending","Completed","Cancelled"].forEach(value=>{
 
    const option=document.createElement("option");
+
    option.value=value;
    option.textContent=value;
 
@@ -666,6 +699,7 @@ function makeOrderCard(id,data,isAdmin){
   });
 
   const save=document.createElement("button");
+
   save.className="save-status";
   save.textContent="Save Status";
 
@@ -822,7 +856,9 @@ window.startLiveOrders=()=>{
 
  const user=auth.currentUser;
 
- if(!user || user.email!==adminEmail)return;
+ if(!user || user.email!==adminEmail){
+  return;
+ }
 
  if(unsubscribeOrders){
   unsubscribeOrders();
@@ -832,16 +868,25 @@ window.startLiveOrders=()=>{
  let firstLoad=true;
 
  unsubscribeOrders=onSnapshot(
+
   collection(db,"Orders"),
 
   (snapshot)=>{
 
+   // UPDATE ADMIN DASHBOARD
+
    renderAdminOrders(snapshot);
+
+
+   // SKIP INITIAL LOAD
 
    if(firstLoad){
     firstLoad=false;
     return;
    }
+
+
+   // CHECK NEW ORDERS
 
    snapshot.docChanges().forEach(change=>{
 
@@ -850,7 +895,15 @@ window.startLiveOrders=()=>{
      const order=change.doc.data();
 
      if(order.uid!==user.uid){
-      alert("🔔 AURA TOP UP - New Order Received!");
+
+      alert(
+       "🔔 AURA TOP UP - New Order Received!\n\n"+
+       "Player ID: "+(order.playerId||"N/A")+
+       "\nProduct: "+(order.product||"N/A")+
+       "\nPrice: "+(order.price||"N/A")+" MMK"+
+       "\nEmail: "+(order.email||"N/A")
+      );
+
      }
 
     }
@@ -860,8 +913,12 @@ window.startLiveOrders=()=>{
   },
 
   (error)=>{
+
+   console.error("Live Order Error:",error);
+
    document.getElementById("ordersList").textContent=
    "Live Orders Error: "+error.message;
+
   }
 
  );
