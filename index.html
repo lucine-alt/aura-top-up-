@@ -397,7 +397,9 @@ import {
  signInWithRedirect,
  getRedirectResult,
  signOut,
- onAuthStateChanged
+ onAuthStateChanged,
+ browserLocalPersistence,
+ setPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
@@ -432,27 +434,12 @@ const firebaseConfig={
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
+
 const provider=new GoogleAuthProvider();
 
-
-// REDIRECT RESULT
-
-getRedirectResult(auth)
-.then((result)=>{
-
- if(result && result.user){
-  alert("Google Login Success: "+result.user.email);
- }
-
-})
-.catch((error)=>{
-
- alert(
-  "Redirect Error: "+
-  error.code+"\n"+
-  error.message
- );
-
+// Gmail အကောင့်ရွေးနိုင်ရန်
+provider.setCustomParameters({
+ prompt:"select_account"
 });
 
 
@@ -465,6 +452,56 @@ let selectedPackage="";
 let selectedPrice=0;
 
 let unsubscribeOrders=null;
+
+
+// SET LOGIN PERSISTENCE
+
+try{
+
+ await setPersistence(
+  auth,
+  browserLocalPersistence
+ );
+
+}catch(error){
+
+ console.error("Persistence Error:",error);
+
+ alert(
+  "Login Storage Error:\n"+
+  error.code+"\n"+
+  error.message
+ );
+
+}
+
+
+// REDIRECT RESULT
+
+try{
+
+ const result=await getRedirectResult(auth);
+
+ if(result && result.user){
+
+  alert(
+   "Google Login Success: "+
+   result.user.email
+  );
+
+ }
+
+}catch(error){
+
+ alert(
+  "Redirect Error:\n"+
+  error.code+"\n"+
+  error.message
+ );
+
+ console.error(error);
+
+}
 
 
 // SELECT GAME
@@ -509,15 +546,25 @@ window.login=async()=>{
 
  try{
 
-  await signInWithRedirect(auth,provider);
+  await setPersistence(
+   auth,
+   browserLocalPersistence
+  );
+
+  await signInWithRedirect(
+   auth,
+   provider
+  );
 
  }catch(error){
 
   alert(
-   "Login Error: "+
+   "Login Error:\n"+
    error.code+"\n"+
    error.message
   );
+
+  console.error(error);
 
  }
 
@@ -537,11 +584,23 @@ window.logout=async()=>{
 
   await signOut(auth);
 
-  alert("Logged out");
+  document.getElementById("userInfo").textContent=
+  "Not logged in";
+
+  document.getElementById("adminDashboard")
+  .classList.add("hidden");
+
+  alert("Logged out successfully!");
 
  }catch(error){
 
-  alert("Logout Error: "+error.message);
+  alert(
+   "Logout Error:\n"+
+   error.code+"\n"+
+   error.message
+  );
+
+  console.error(error);
 
  }
 
@@ -555,16 +614,19 @@ onAuthStateChanged(auth,(user)=>{
  const info=document.getElementById("userInfo");
 
  if(info){
-  info.textContent=user ? user.email : "Not logged in";
+  info.textContent=user
+   ? user.email
+   : "Not logged in";
  }
 
- document.getElementById("adminDashboard")
- .classList.toggle(
-  "hidden",
-  !user || user.email!==adminEmail
- );
+ const isAdmin=
+  !!user &&
+  user.email?.toLowerCase()===adminEmail.toLowerCase();
 
- if(user && user.email===adminEmail){
+ document.getElementById("adminDashboard")
+ .classList.toggle("hidden",!isAdmin);
+
+ if(isAdmin){
 
   window.startLiveOrders();
 
@@ -828,7 +890,7 @@ window.loadAdminOrders=async()=>{
  const user=auth.currentUser;
  const output=document.getElementById("ordersList");
 
- if(!user || user.email!==adminEmail){
+ if(!user || user.email?.toLowerCase()!==adminEmail.toLowerCase()){
   alert("Admin access only!");
   return;
  }
@@ -856,7 +918,7 @@ window.startLiveOrders=()=>{
 
  const user=auth.currentUser;
 
- if(!user || user.email!==adminEmail){
+ if(!user || user.email?.toLowerCase()!==adminEmail.toLowerCase()){
   return;
  }
 
@@ -873,20 +935,12 @@ window.startLiveOrders=()=>{
 
   (snapshot)=>{
 
-   // UPDATE ADMIN DASHBOARD
-
    renderAdminOrders(snapshot);
-
-
-   // SKIP INITIAL LOAD
 
    if(firstLoad){
     firstLoad=false;
     return;
    }
-
-
-   // CHECK NEW ORDERS
 
    snapshot.docChanges().forEach(change=>{
 
@@ -1009,7 +1063,7 @@ window.changeStatus=async(id,newStatus,button)=>{
 
  const user=auth.currentUser;
 
- if(!user || user.email!==adminEmail){
+ if(!user || user.email?.toLowerCase()!==adminEmail.toLowerCase()){
   alert("Admin access only!");
   return;
  }
