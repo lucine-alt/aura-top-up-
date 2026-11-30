@@ -19,6 +19,12 @@ main{max-width:1240px;margin:auto;padding:28px 24px 60px}.page{display:none}.pag
 .history-list{color:#cbbbdc}.msg{color:#d9b2ff;min-height:22px;font-size:13px}.stats{display:flex;gap:15px;flex-wrap:wrap}.stats span{background:#211436;padding:12px 18px;border-radius:10px;color:#d9c7ed}.stats b{color:#fff}.modal{display:none;position:fixed;inset:0;background:#000b;z-index:50;align-items:center;justify-content:center;padding:20px}.modal.show{display:flex}.modalbox{background:#160d26;border:1px solid #7c4da7;border-radius:18px;padding:25px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 0 35px #9b4dff55}.modalbox h3{font-family:Orbitron}.modalbox button{margin:6px 4px 0 0}.social-link{display:inline-block;text-decoration:none;color:#f3e5ff;border:1px solid #70469a;background:#211334;border-radius:22px;padding:9px 17px;font-weight:700}.social-link:hover{background:#452265;box-shadow:0 0 16px #a94cff66}.footer{border-top:1px solid #38234f;background:#0b0712;padding:28px 20px;text-align:center;color:#a995bd;font-size:12px}.footer strong{color:#e3c7ff}.feature-row{display:flex;justify-content:center;gap:40px;flex-wrap:wrap;margin-bottom:15px}.feature-row span{color:#d7c2ee}
 @media(max-width:900px){.game-grid{grid-template-columns:repeat(3,1fr)}.content-grid{grid-template-columns:1fr}.packages{grid-template-columns:repeat(2,1fr)}.navlinks{gap:12px}.hero{padding:34px}}
 @media(max-width:600px){header{height:auto;min-height:68px;padding:12px 15px;flex-wrap:wrap;gap:10px}.brand{font-size:19px}.navlinks{order:3;width:100%;justify-content:center;gap:22px;font-size:12px}.headright{margin-left:auto}.account{padding:8px 10px;font-size:12px}main{padding:18px 13px 40px}.hero{min-height:300px;padding:25px 20px}.hero h1{font-size:34px}.game-grid{grid-template-columns:repeat(2,1fr);gap:9px}.game-card{min-height:112px}.promo-strip{align-items:flex-start;flex-direction:column}.formrow{grid-template-columns:1fr}.pay-grid{grid-template-columns:repeat(2,1fr)}.panel{padding:16px}.section-head h2{font-size:17px}}
+
+/* Mobile polish and consistent rounded controls */
+button,.side-link,.tab,.pkg,.pay{border-radius:12px!important;transition:background .18s,border-color .18s,box-shadow .18s}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #d58aff;outline-offset:2px}
+button:disabled{opacity:.65;cursor:wait;transform:none!important}
+@media(max-width:600px){header{position:sticky;top:0}.navlinks{gap:5px;justify-content:space-between}.navlinks button{padding:9px 8px;border-radius:12px!important;font-size:11px}.headright{gap:7px}.hero{background-position:center}.field{font-size:16px;min-height:46px}.primary{width:100%;min-height:46px}.social-link{padding:10px 13px}.footer{padding:22px 12px}.dash-order,.formrow{grid-template-columns:minmax(0,1fr)}#ordersList{max-width:100%;overflow-x:auto}#ordersList table{min-width:760px}}
 </style></head>
 <body>
 <div class="ticker"><span>✦ AURA TOP UP　•　FAST SERVICE　•　SAFE & SECURE　•　INSTANT DEMO ORDER　•　WELCOME TO AURA　✦</span></div>
@@ -59,8 +65,9 @@ main{max-width:1240px;margin:auto;padding:28px 24px 60px}.page{display:none}.pag
    <button class="pkg" onclick="selectPkg('1050 Diamonds',39000,this)"><b>1050 💎</b><small>Diamond Pack</small><strong>39,000 MMK</strong></button>
    <button class="pkg" onclick="selectPkg('Weekly Pass x2',15800,this)"><b>2× Weekly</b><small>Weekly Benefits</small><strong>15,800 MMK</strong></button>
   </div></div>
-  <div class="panel"><h2>🎮 Player Information</h2><div class="formrow"><label>Player ID<input id="playerID" class="field" placeholder="Enter Player ID"></label><label>Server ID<input id="serverID" class="field" placeholder="Enter Server ID"></label></div><label>Transaction Reference (Demo)<input id="reference" class="field" placeholder="Optional demo reference"></label></div>
-  <div class="panel"><h2>💳 Payment Method</h2><div class="pay-grid"><button class="pay" onclick="choosePay('KBZPay',this)">KBZPay</button><button class="pay" onclick="choosePay('WavePay',this)">WavePay</button><button class="pay" onclick="choosePay('MPU',this)">MPU</button><button class="pay" onclick="choosePay('CBPay',this)">CBPay</button><button class="pay" onclick="choosePay('Alipay',this)">Alipay</button><button class="pay" onclick="choosePay('WeChat Pay',this)">WeChat Pay</button></div><p style="color:#a99bbd;font-size:12px">Demo selection only. No payment is collected.</p><button class="primary" style="width:100%" onclick="demoOrder()">PLACE DEMO ORDER</button><p id="message" class="msg"></p></div>
+  <div class="panel"><h2>🎮 Player Information</h2><div class="formrow"><label>Player ID<input id="playerID" class="field" placeholder="Enter Player ID"></label><label>Server ID<input id="serverID" class="field" placeholder="Enter Server ID"></label></div><label>Transaction Reference (Demo)<input id="reference" class="field" placeholder="Optional demo reference"></label>
+  <label>Payment Screenshot <input id="paymentScreenshot" class="field" type="file" accept="image/*" capture="environment" required><small style="display:block;color:#bda9d1;margin-top:-8px;margin-bottom:12px">ငွေပေးချေပြီးကြောင်း Screenshot ကို ရွေးတင်ပါ (JPG / PNG, 8MB အထိ)</small></label></div>
+  <div class="panel"><h2>💳 Payment Method</h2><div class="pay-grid"><button class="pay" onclick="choosePay('KBZPay',this)">KBZPay</button><button class="pay" onclick="choosePay('WavePay',this)">WavePay</button><button class="pay" onclick="choosePay('MPU',this)">MPU</button><button class="pay" onclick="choosePay('CBPay',this)">CBPay</button><button class="pay" onclick="choosePay('Alipay',this)">Alipay</button><button class="pay" onclick="choosePay('WeChat Pay',this)">WeChat Pay</button></div><p style="color:#a99bbd;font-size:12px">Demo selection only. No payment is collected.</p><button class="primary" style="width:100%" onclick="demoOrder()">PLACE ORDER</button><p id="message" class="msg"></p></div>
  </div><aside>
   <div class="panel side-profile"><img id="profileAvatar" class="avatar" alt="Profile"><h3 id="profileName">Guest User</h3><span class="vip">✦ AURA MEMBER</span><div id="profileEmail" style="font-size:12px;color:#aa9abb">Not signed in</div><button class="side-link" onclick="showPage('orders')">◷ My Orders</button><button class="side-link" onclick="showPage('admin')">▣ Admin Dashboard</button><button class="side-link" onclick="openAccount()">⚙ Account Settings</button><button class="side-link" onclick="auraLogout()">↪ Logout</button></div>
   <div class="panel"><h3>Payment Methods</h3><p style="color:#bda9d1;font-size:13px;line-height:1.8">KBZPay　•　WavePay<br>Alipay　•　WeChat Pay</p></div>
@@ -77,8 +84,9 @@ main{max-width:1240px;margin:auto;padding:28px 24px 60px}.page{display:none}.pag
 </main>
 <footer class="footer"><div class="feature-row"><span>🔒 Safe Process</span><span>⚡ Fast Service</span><span>☏ Support</span></div>
 <div style="display:flex;justify-content:center;gap:14px;margin:12px 0 18px;flex-wrap:wrap">
-<a class="social-link" href="#" onclick="showSocialNotice('Facebook');return false">ⓕ Facebook</a>
-<a class="social-link" href="#" onclick="showSocialNotice('Telegram');return false">➤ Telegram</a>
+<a class="social-link" href="https://www.facebook.com/share/1AAhCdcnCB/" target="_blank" rel="noopener noreferrer">ⓕ Follow us on Facebook</a>
+ <button class="social-link" type="button" onclick="copyAURALink()">🔗 Copy Link</button>
+<a class="social-link" href="https://t.me/pouk_sa_969" target="_blank" rel="noopener noreferrer">➤ Telegram</a>
 </div><strong>♛ AURA TOP UP</strong><p>© 2026 AURA TOP UP. Demo storefront — payment and delivery are not live.</p></footer>
 <div id="modal" class="modal"><div class="modalbox"><h3 id="modalTitle">Coming Soon</h3><p id="modalText">This service is coming soon.</p><button class="primary" onclick="closeModal()">Close</button></div></div>
 <div id="accountModal" class="modal"><div class="modalbox">
@@ -90,6 +98,7 @@ main{max-width:1240px;margin:auto;padding:28px 24px 60px}.page{display:none}.pag
 </div></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js";
 import {
   getAuth, GoogleAuthProvider, FacebookAuthProvider, signInWithPopup,
   signOut, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber
@@ -112,6 +121,7 @@ const ADMIN_EMAIL = "ak0061266@gmail.com";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 const googleProvider = new GoogleAuthProvider();
 const facebookProvider = new FacebookAuthProvider();
 let confirmationResult = null;
@@ -202,18 +212,33 @@ window.demoOrder=async()=>{
   const id=document.getElementById('playerID').value.trim();
   const server=document.getElementById('serverID').value.trim();
   const msg=document.getElementById('message');
-  if(!user){msg.textContent='Please login before placing a demo order.';window.openAccount();return}
-  if(!id||!server||!selected||!payment){msg.textContent='Enter Player ID, Server ID, choose a package and demo payment method.';return}
+  const proofInput=document.getElementById('paymentScreenshot');
+  const proof=proofInput?.files?.[0];
+  if(!user){msg.textContent='Please login before placing an order.';window.openAccount();return}
+  if(!id||!server||!selected||!payment){msg.textContent='Player ID, Server ID, package and payment method are required.';return}
+  if(!proof){msg.textContent='ငွေပေးချေမှု Screenshot ကို ထည့်ပေးပါ။';return}
+  if(!proof.type.startsWith('image/')){msg.textContent='Image file ပဲ တင်နိုင်ပါတယ်။';return}
+  if(proof.size>8*1024*1024){msg.textContent='Screenshot အရွယ်အစား 8MB ထက် မကျော်ရပါ။';return}
+  const submitBtn=document.querySelector('#order-section button.primary, #page-topup button.primary[onclick="demoOrder()"]');
+  if(submitBtn){submitBtn.disabled=true;submitBtn.textContent='UPLOADING...'}
+  msg.textContent='Screenshot တင်နေပါတယ်... ခဏစောင့်ပါ။';
   try{
+    const safeName=proof.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    const proofPath=`payment-proofs/${user.uid}/${Date.now()}-${safeName}`;
+    const proofRef=storageRef(storage,proofPath);
+    await uploadBytes(proofRef,proof,{contentType:proof.type});
+    const proofUrl=await getDownloadURL(proofRef);
     await addDoc(collection(db,'Orders'),{
       uid:user.uid,userEmail:user.email||null,playerID:id,serverID:server,
       product:selected.name,price:selected.price,paymentMethod:payment,
-      transactionID:document.getElementById('reference').value.trim()||'DEMO-ONLY',
-      status:'Pending',isDemo:true,createdAt:serverTimestamp()
+      transactionID:document.getElementById('reference').value.trim()||'',
+      screenshotUrl:proofUrl,screenshotPath:proofPath,screenshotName:proof.name,
+      status:'Pending',isDemo:false,createdAt:serverTimestamp()
     });
-    msg.textContent='Demo order saved. No payment was collected and no diamonds were delivered.';
-    document.getElementById('reference').value='';
-  }catch(e){msg.textContent='Could not save order: '+e.message}
+    msg.textContent='Order တင်ပြီးပါပြီ။ Admin စစ်ဆေးပြီး ဆက်လက်ဆောင်ရွက်ပေးပါမယ်။';
+    document.getElementById('reference').value='';proofInput.value='';
+  }catch(e){msg.textContent='Order မတင်နိုင်ပါ: '+e.message+' (Firebase Storage Rules ကို စစ်ဆေးပါ။)'}
+  finally{if(submitBtn){submitBtn.disabled=false;submitBtn.textContent='PLACE ORDER'}}
 };
 
 window.auraLoadAdminOrders=async()=>{
@@ -228,12 +253,12 @@ window.auraLoadAdminOrders=async()=>{
     snap.forEach(d=>{
       const o=d.data();if(o.status==='Completed')completed++;else pending++;
       const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-      rows+=`<tr><td>${safe(o.playerID)}</td><td>${safe(o.serverID)}</td><td>${safe(o.product)}</td><td>${safe(o.price)} MMK</td><td>${safe(o.paymentMethod)}</td><td>${safe(o.status)}</td><td><button class="tab" data-order="${d.id}" data-status="${safe(o.status)}">Mark Completed</button></td></tr>`;
+      rows+=`<tr><td>${safe(o.playerID)}</td><td>${safe(o.serverID)}</td><td>${safe(o.product)}</td><td>${safe(o.price)} MMK</td><td>${safe(o.paymentMethod)}</td><td>${o.screenshotUrl?`<a href="${safe(o.screenshotUrl)}" target="_blank" rel="noopener">View Screenshot</a>`:'No screenshot'}</td><td>${safe(o.status)}</td><td><button class="tab" data-order="${d.id}" data-status="${safe(o.status)}">Mark Completed</button></td></tr>`;
     });
     document.getElementById('pendingCount').textContent=pending;
     document.getElementById('completedCount').textContent=completed;
     document.getElementById('totalCount').textContent=snap.size;
-    list.innerHTML=snap.empty?'No orders yet.':`<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px"><thead><tr>${['Player ID','Server ID','Package','Price','Payment','Status','Action'].map(x=>`<th style="padding:9px;border-bottom:1px solid #6345a3;text-align:left">${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+    list.innerHTML=snap.empty?'No orders yet.':`<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px"><thead><tr>${['Player ID','Server ID','Package','Price','Payment','Proof','Status','Action'].map(x=>`<th style="padding:9px;border-bottom:1px solid #6345a3;text-align:left">${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
     list.querySelectorAll('button[data-order]').forEach(btn=>btn.addEventListener('click',async()=>{
       if(btn.dataset.status==='Completed'){message.textContent='This order is already completed.';return}
       try{await updateDoc(doc(db,'Orders',btn.dataset.order),{status:'Completed'});message.textContent='Order status updated.';window.auraLoadAdminOrders()}
@@ -246,7 +271,7 @@ window.auraLoadAdminOrders=async()=>{
 
 window.showPage=(name,btn)=>{document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));const p=document.getElementById('page-'+name);if(p)p.classList.add('active');document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));if(btn&&btn.classList.contains('nav-item'))btn.classList.add('active');window.scrollTo({top:0,behavior:'smooth'});if(name==='orders')window.loadMyOrders();if(name==='wallet')window.renderWalletHistory()};
 window.setCategory=(cat,btn)=>{document.querySelectorAll('.category').forEach(x=>x.classList.remove('active'));btn.classList.add('active');const all=games.filter(g=>cat==='all'||(cat==='soon'?g[2]==='soon':g[3]===cat));document.getElementById('gamesCards').innerHTML=all.map(g=>`<button class="tile" onclick="${g[2]==='available'?"showPage('topup')":"showSoon('"+g[0]+"')"}"><span class="ico">${g[1]}</span><strong>${g[0]}<small>${g[2]==='available'?'Available':'Coming Soon'}</small></strong></button>`).join('')};
-window.loadMyOrders=async()=>{const box=document.getElementById('myOrders'),u=auth.currentUser;if(!u){box.textContent='Please login to view your orders.';return}box.textContent='Loading...';try{const q=await getDocs(query(collection(db,'Orders'),where('uid','==',u.uid)));box.innerHTML='';if(q.empty){box.textContent='No orders yet.';return}q.forEach(d=>{const o=d.data(),item=document.createElement('div');item.className='history-item';item.textContent=`${o.product||'Game order'} • ${o.price||0} MMK • ${o.status||'Pending'} • Player ID ${o.playerID||'-'} • DEMO ONLY`;box.appendChild(item)})}catch(e){box.textContent='Could not load order history: '+e.message}};
+window.loadMyOrders=async()=>{const box=document.getElementById('myOrders'),u=auth.currentUser;if(!u){box.textContent='Please login to view your orders.';return}box.textContent='Loading...';try{const q=await getDocs(query(collection(db,'Orders'),where('uid','==',u.uid)));box.innerHTML='';if(q.empty){box.textContent='No orders yet.';return}q.forEach(d=>{const o=d.data(),item=document.createElement('div');item.className='history-item';item.textContent=`${o.product||'Game order'} • ${o.price||0} MMK • ${o.status||'Pending'} • Player ID ${o.playerID||'-'}`;if(o.screenshotUrl){const a=document.createElement('a');a.href=o.screenshotUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent=' View payment screenshot';a.className='social-link';item.appendChild(a)}box.appendChild(item)})}catch(e){box.textContent='Could not load order history: '+e.message}};
 window.openWalletTopup=()=>{document.getElementById('modalTitle').textContent='Demo Wallet Top-up';document.getElementById('modalText').textContent='This is a demo only. No real payment or wallet credit is processed.';document.getElementById('modal').classList.add('show')};
 window.renderWalletHistory=()=>{const box=document.getElementById('walletHistory');if(box)box.innerHTML='<div class="history-item">No demo wallet top-ups yet.</div>'};
 window.sendSupportMessage=()=>{const input=document.getElementById('chatInput'),box=document.getElementById('chatMessages'),v=input.value.trim();if(!v)return;box.textContent+='\\nYou: '+v+'\\nAURA Support: This is a demo chat.';input.value=''};
@@ -319,4 +344,173 @@ function redesign(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',redesign);else redesign();
 })();
 </script>
+
+<script id="aura-mobile-social-fix">
+function copyAURALink(){
+ const link=window.location.href;
+ if(navigator.clipboard && window.isSecureContext){
+  navigator.clipboard.writeText(link).then(()=>alert('Website link copied!')).catch(()=>fallbackCopyAURA(link));
+ }else fallbackCopyAURA(link);
+}
+function fallbackCopyAURA(link){
+ const field=document.createElement('textarea');field.value=link;field.style.position='fixed';field.style.opacity='0';
+ document.body.appendChild(field);field.select();
+ try{document.execCommand('copy');alert('Website link copied!')}catch(e){prompt('Copy your website link:',link)}
+ field.remove();
+}
+</script>
+<style id="aura-mobile-overflow-fix">
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+main,.page,.panel,.aura-box,.dash-left,.dash-right,.content-grid,.aura-dashboard{min-width:0;max-width:100%}
+img,video,iframe{max-width:100%}
+#page-topup .content-grid{grid-template-columns:minmax(0,1fr) 280px}
+@media(max-width:650px){
+ header{width:100%;padding:10px 12px;gap:8px}
+ .brand{font-size:clamp(16px,5vw,20px);letter-spacing:1px}
+ .navlinks{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+ .navlinks button{font-size:11px;padding:8px 7px;white-space:normal}
+ .headright{gap:7px}
+ main{width:100%;padding:10px 12px 28px}
+ #page-home .aura-dashboard{display:grid;grid-template-columns:minmax(0,1fr)!important;width:100%;gap:12px}
+ #page-home .dash-left,#page-home .dash-right{width:100%;min-width:0}
+ #page-home .dash-right{display:flex;flex-direction:column}
+ #page-home .dash-right>*{width:100%;min-width:0}
+ #page-topup .content-grid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:10px}
+ #page-topup .content-grid>div,#page-topup .content-grid>aside{width:100%;min-width:0}
+ .game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .packages{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .aura-pay-grid,.pay-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dash-order,.formrow{grid-template-columns:minmax(0,1fr)}
+ .aura-banner{min-height:180px;padding:18px 10px}
+ .banner-title{font-size:clamp(27px,8vw,35px)}
+ .aura-box,.panel{padding:12px}
+ .modal{padding:10px}
+ .modalbox{width:100%;max-height:88vh;padding:18px}
+ .footer{padding:22px 12px}
+ .feature-row{gap:12px}
+}
+@media(max-width:360px){
+ .navlinks button{font-size:10px;padding:7px 5px}
+ .account{font-size:11px;padding:7px 8px}
+ .game-grid,.packages{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+
+
+<style id="aura-horizontal-swipe-fix">
+@media(max-width:650px){
+ #page-home .game-grid,.game-grid{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;gap:10px!important;padding:4px 2px 12px!important;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ #page-home .game-card,.game-card{flex:0 0 132px!important;min-width:132px!important;scroll-snap-align:start}
+ .packages{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;gap:10px!important;padding:4px 2px 12px!important;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ .packages .pkg{flex:0 0 145px!important;min-width:145px!important;scroll-snap-align:start}
+ .pay-grid,.aura-pay-grid{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;gap:8px!important;padding:4px 2px 10px!important;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+ .pay-grid .pay,.aura-pay-grid .pay{flex:0 0 112px!important;min-width:112px!important;scroll-snap-align:start}
+ .game-grid::-webkit-scrollbar,.packages::-webkit-scrollbar,.pay-grid::-webkit-scrollbar,.aura-pay-grid::-webkit-scrollbar{display:none}
+ .game-grid,.packages,.pay-grid,.aura-pay-grid{scrollbar-width:none}
+}
+</style>
+<script id="aura-full-language-fix">
+(function(){
+ const dict={
+  my:{
+   'Home':'ပင်မစာမျက်နှာ','My Orders':'ကျွန်ုပ်၏ အော်ဒါများ','Admin Dashboard':'အက်ဒမင် စီမံခန့်ခွဲမှု','Account':'အကောင့်',
+   'THE NEXT LEVEL STARTS HERE':'နောက်တစ်ဆင့်ကို စတင်လိုက်ပါ','Fast • Safe • Reliable':'မြန်ဆန် • လုံခြုံ • ယုံကြည်စိတ်ချရ',
+   'Power up your favorite games with a smooth and simple top-up experience.':'သင်နှစ်သက်တဲ့ ဂိမ်းတွေကို လွယ်ကူမြန်ဆန်စွာ ငွေဖြည့်လိုက်ပါ။',
+   'TOP UP NOW　➜':'ယခု ငွေဖြည့်မည်　➜','CHOOSE YOUR GAME':'ဂိမ်းရွေးချယ်ပါ','Popular Games':'လူကြိုက်များသော ဂိမ်းများ','SELECT A GAME':'ဂိမ်းတစ်ခု ရွေးပါ',
+   'AVAILABLE':'ရနိုင်ပါသည်','COMING SOON':'မကြာမီလာမည်','READY TO POWER UP?':'ငွေဖြည့်ဖို့ အသင့်ဖြစ်ပြီလား။',
+   'Choose your diamond package and create a demo order.':'Diamond Package ရွေးချယ်ပြီး အော်ဒါတင်ပါ။','Explore Packages':'Package များကြည့်ရန်',
+   'Secure Process':'လုံခြုံသော လုပ်ငန်းစဉ်','Fast Service':'မြန်ဆန်သော ဝန်ဆောင်မှု','Support':'အကူအညီ','AURA GAME STORE':'AURA ဂိမ်းစတိုး',
+   'Mobile Legends Top Up':'Mobile Legends ငွေဖြည့်ခြင်း','← Back to Home':'← ပင်မစာမျက်နှာသို့',
+   '💎 Select Diamond Package':'💎 Diamond Package ရွေးပါ','Weekly Pass':'Weekly Pass','Weekly Benefits':'အပတ်စဉ် အကျိုးခံစားခွင့်',
+   'Diamond Pack':'Diamond အထုပ်','🎮 Player Information':'🎮 ကစားသမား အချက်အလက်','Player ID':'Player ID','Server ID':'Server ID',
+   'Transaction Reference (Demo)':'ငွေလွှဲအမှတ်စဉ်','Payment Screenshot':'ငွေပေးချေမှု Screenshot',
+   '💳 Payment Method':'💳 ငွေပေးချေမှု နည်းလမ်း','Payment Methods':'ငွေပေးချေမှု နည်းလမ်းများ',
+   'Demo selection only. No payment is collected.':'ငွေပေးချေမှုကို အမှန်တကယ် မကောက်ခံသေးပါ။',
+   'PLACE ORDER':'အော်ဒါတင်မည်','Guest User':'ဧည့်သည်','✦ AURA MEMBER':'✦ AURA အဖွဲ့ဝင်','Not signed in':'အကောင့်မဝင်ရသေးပါ',
+   '◷ My Orders':'◷ ကျွန်ုပ်၏ အော်ဒါများ','▣ Admin Dashboard':'▣ အက်ဒမင် စီမံခန့်ခွဲမှု','⚙ Account Settings':'⚙ အကောင့်ဆက်တင်',
+   '↪ Logout':'↪ ထွက်မည်','Your demo order history':'သင်၏ အော်ဒါမှတ်တမ်း','Login to view orders.':'အော်ဒါကြည့်ရန် Login ဝင်ပါ။',
+   'Wallet History':'ငွေစာရင်းမှတ်တမ်း','Events':'ပွဲများ','Welcome to AURA TOP UP.':'AURA TOP UP မှ ကြိုဆိုပါတယ်။',
+   'Support Chat':'အကူအညီ စကားပြောခန်း','Send':'ပို့မည်','🛡️ Admin Dashboard':'🛡️ အက်ဒမင် စီမံခန့်ခွဲမှု',
+   'Pending':'စောင့်ဆိုင်းဆဲ','Completed':'ပြီးစီး','Total':'စုစုပေါင်း','Refresh Orders':'အော်ဒါ ပြန်စစ်မည်',
+   'Admin sign-in is required to view order management.':'အော်ဒါစီမံရန် အက်ဒမင်အကောင့်ဖြင့် ဝင်ပါ။','Sign In':'ဝင်မည်',
+   '🔒 Safe Process':'🔒 လုံခြုံသော လုပ်ငန်းစဉ်','⚡ Fast Service':'⚡ မြန်ဆန်သော ဝန်ဆောင်မှု','☏ Support':'☏ အကူအညီ',
+   'ⓕ Follow us on Facebook':'ⓕ Facebook တွင် Follow လုပ်ရန်','🔗 Copy Link':'🔗 Link ကူးယူရန်','➤ Telegram':'➤ Telegram',
+   'Coming Soon':'မကြာမီလာမည်','This service is coming soon.':'ဤဝန်ဆောင်မှုကို မကြာမီ ရရှိနိုင်ပါမည်။','Close':'ပိတ်မည်',
+   '🔐 AURA Account':'🔐 AURA အကောင့်','Login to place a demo order.':'အော်ဒါတင်ရန် Login ဝင်ပါ။',
+   'Continue with Google':'Google ဖြင့် ဆက်လုပ်မည်','Continue with Facebook':'Facebook ဖြင့် ဆက်လုပ်မည်',
+   'Phone number':'ဖုန်းနံပါတ်','Send OTP':'OTP ပို့မည်','Verify OTP':'OTP အတည်ပြုမည်',
+   'KBZPay　•　WavePay':'KBZPay　•　WavePay','Alipay　•　WeChat Pay':'Alipay　•　WeChat Pay',
+   'ငွေပေးချေပြီးကြောင်း Screenshot ကို ရွေးတင်ပါ (JPG / PNG, 8MB အထိ)':'ငွေလွှဲပြီးနောက် Screenshot ကို ရွေးတင်ပါ (PNG / JPG၊ 8MB အထိ)',
+   'Enter Player ID':'Player ID ထည့်ပါ','Enter Server ID':'Server ID ထည့်ပါ','Optional demo reference':'ငွေလွှဲအမှတ်စဉ် (မဖြစ်မနေမဟုတ်ပါ)',
+   'Type a message':'စာရိုက်ပါ','AURA Support: မင်္ဂလာပါ။ ဘာကူညီပေးရမလဲ။':'AURA အကူအညီ: မင်္ဂလာပါ။ ဘာကူညီပေးရမလဲ။',
+   '© 2026 AURA TOP UP. Demo storefront — payment and delivery are not live.':'© 2026 AURA TOP UP. စမ်းသပ်ဝဘ်ဆိုက် — ငွေပေးချေမှုနှင့် ပို့ဆောင်မှု မဖွင့်ရသေးပါ။'
+  },
+  zh:{
+   'Home':'首页','My Orders':'我的订单','Admin Dashboard':'管理员面板','Account':'账户',
+   'THE NEXT LEVEL STARTS HERE':'下一等级，从这里开始','Fast • Safe • Reliable':'快速 • 安全 • 可靠',
+   'Power up your favorite games with a smooth and simple top-up experience.':'轻松便捷地为您喜爱的游戏充值。',
+   'TOP UP NOW　➜':'立即充值　➜','CHOOSE YOUR GAME':'选择游戏','Popular Games':'热门游戏','SELECT A GAME':'选择一款游戏',
+   'AVAILABLE':'可用','COMING SOON':'即将推出','READY TO POWER UP?':'准备好充值了吗？',
+   'Choose your diamond package and create a demo order.':'选择钻石套餐并提交订单。','Explore Packages':'查看套餐',
+   'Secure Process':'安全流程','Fast Service':'快速服务','Support':'客服','AURA GAME STORE':'AURA 游戏商店',
+   'Mobile Legends Top Up':'Mobile Legends 充值','← Back to Home':'← 返回首页',
+   '💎 Select Diamond Package':'💎 选择钻石套餐','Weekly Pass':'周卡','Weekly Benefits':'每周权益','Diamond Pack':'钻石套餐',
+   '🎮 Player Information':'🎮 玩家信息','Player ID':'玩家 ID','Server ID':'服务器 ID',
+   'Transaction Reference (Demo)':'交易参考编号','Payment Screenshot':'付款截图','💳 Payment Method':'💳 付款方式',
+   'Payment Methods':'付款方式','Demo selection only. No payment is collected.':'仅供演示选择，不会收取付款。',
+   'PLACE ORDER':'提交订单','Guest User':'访客','✦ AURA MEMBER':'✦ AURA 会员','Not signed in':'尚未登录',
+   '◷ My Orders':'◷ 我的订单','▣ Admin Dashboard':'▣ 管理员面板','⚙ Account Settings':'⚙ 账户设置','↪ Logout':'↪ 退出登录',
+   'Your demo order history':'您的订单记录','Login to view orders.':'登录后查看订单。','Wallet History':'钱包记录','Events':'活动',
+   'Welcome to AURA TOP UP.':'欢迎来到 AURA TOP UP。','Support Chat':'客服聊天','Send':'发送',
+   '🛡️ Admin Dashboard':'🛡️ 管理员面板','Pending':'待处理','Completed':'已完成','Total':'总计',
+   'Refresh Orders':'刷新订单','Admin sign-in is required to view order management.':'请使用管理员账户登录以管理订单。',
+   'Sign In':'登录','🔒 Safe Process':'🔒 安全流程','⚡ Fast Service':'⚡ 快速服务','☏ Support':'☏ 客服',
+   'ⓕ Follow us on Facebook':'ⓕ 关注 Facebook','🔗 Copy Link':'🔗 复制链接','➤ Telegram':'➤ Telegram',
+   'Coming Soon':'即将推出','This service is coming soon.':'此服务即将推出。','Close':'关闭',
+   '🔐 AURA Account':'🔐 AURA 账户','Login to place a demo order.':'登录后即可提交订单。',
+   'Continue with Google':'使用 Google 继续','Continue with Facebook':'使用 Facebook 继续','Phone number':'电话号码',
+   'Send OTP':'发送验证码','Verify OTP':'验证验证码','Enter Player ID':'输入玩家 ID','Enter Server ID':'输入服务器 ID',
+   'Optional demo reference':'可选交易参考编号','Type a message':'输入消息',
+   'KBZPay　•　WavePay':'KBZPay　•　WavePay','Alipay　•　WeChat Pay':'Alipay　•　微信支付',
+   'ငွေပေးချေပြီးကြောင်း Screenshot ကို ရွေးတင်ပါ (JPG / PNG, 8MB အထိ)':'付款后请上传截图（PNG / JPG，最大 8MB）',
+   '© 2026 AURA TOP UP. Demo storefront — payment and delivery are not live.':'© 2026 AURA TOP UP. 演示商店 — 付款和发货功能尚未启用。'
+  }
+ };
+ const originals=new WeakMap();
+ const norm=s=>(s||'').replace(/\s+/g,' ').trim();
+ function translate(lang){
+  const map=dict[lang]||{};
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let n;
+  while((n=walker.nextNode())){
+   if(!n.parentElement||/^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentElement.tagName))continue;
+   if(!originals.has(n))originals.set(n,n.nodeValue);
+   const original=originals.get(n), key=norm(original);
+   const value=lang==='en'?original:(map[key]||original);
+   if(n.nodeValue!==value)n.nodeValue=value;
+  }
+  document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(el=>{
+   if(!el.dataset.originalPlaceholder)el.dataset.originalPlaceholder=el.placeholder;
+   const source=el.dataset.originalPlaceholder;
+   el.placeholder=lang==='en'?source:(map[source]||source);
+  });
+  document.documentElement.lang=lang==='my'?'my':lang;
+  const select=document.getElementById('languageSelect');if(select)select.value=lang;
+  const title=document.getElementById('welcomeTitle'),sub=document.getElementById('welcomeSub');
+  if(title){const v=lang==='my'?'AURA မှ ကြိုဆိုပါတယ် ✨':lang==='zh'?'欢迎来到 AURA ✨':'Welcome to AURA ✨';if(title.textContent!==v)title.textContent=v;}
+  if(sub){const v=lang==='my'?'သင်နှစ်သက်တဲ့ ဂိမ်းများနှင့် ဒစ်ဂျစ်တယ်ဝန်ဆောင်မှုများကို တစ်နေရာတည်းတွင် ရှာဖွေပါ။':lang==='zh'?'在一个地方探索您喜爱的游戏和数字服务。':'Explore games and digital services.';if(sub.textContent!==v)sub.textContent=v;}
+ }
+ window.changeLanguage=function(lang){
+  if(!['my','en','zh'].includes(lang))lang='my';
+  localStorage.setItem('auraLanguage',lang);translate(lang);
+  const menu=document.getElementById('langmenu');if(menu)menu.classList.remove('show');
+ };
+ document.addEventListener('DOMContentLoaded',()=>window.changeLanguage(localStorage.getItem('auraLanguage')||'my'));
+ if(document.readyState!=='loading')window.changeLanguage(localStorage.getItem('auraLanguage')||'my');
+ const observer=new MutationObserver(()=>{const lang=localStorage.getItem('auraLanguage')||'my';translate(lang)});
+ observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
 </body></html>
