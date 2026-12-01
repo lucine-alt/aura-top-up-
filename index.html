@@ -853,6 +853,59 @@
       let auraFirebaseUser = null;
       let auraOrdersUnsubscribe = null;
 
+      function applyAuraFirebaseUser(fbUser) {
+        auraFirebaseUser = fbUser || null;
+        if (fbUser) {
+          state.user = {
+            signedIn: true,
+            uid: fbUser.uid,
+            name: fbUser.displayName || (fbUser.email || "").split("@")[0] || "Aura User",
+            email: fbUser.email || "",
+            avatar: fbUser.photoURL || "",
+            suspended: false
+          };
+          state.firebaseConnected = true;
+          saveState();
+          renderHeader();
+          subscribeAuraOrders();
+        } else {
+          state.user = { signedIn: false, uid: "", name: "", email: "", avatar: "", suspended: false };
+          state.firebaseConnected = true;
+          if (auraOrdersUnsubscribe) auraOrdersUnsubscribe();
+          auraOrdersUnsubscribe = null;
+          saveState();
+          renderHeader();
+        }
+      }
+
+      async function handleAuraGoogleRedirectResult() {
+        if (!auraAuth) return;
+        try {
+          const result = await auraAuth.getRedirectResult();
+          if (!result || !result.user) return;
+          const signedUser = result.user;
+          applyAuraFirebaseUser(signedUser);
+          showToast("Google Login အောင်မြင်ပါပြီ။");
+          if (signedUser.email && !(signedUser.providerData || []).some(p => p.providerId === "password")) {
+            const shouldLink = window.confirm("ဒီ Google အကောင့်နဲ့ Email/Password Login ပါ အသုံးပြုနိုင်အောင် Password ချိတ်ဆက်မလား?");
+            if (shouldLink) {
+              const newPassword = window.prompt("Password အသစ်ထည့်ပါ (အနည်းဆုံး ၆ လုံး)။");
+              if (newPassword && newPassword.length >= 6) {
+                const credential = firebase.auth.EmailAuthProvider.credential(signedUser.email, newPassword);
+                await signedUser.linkWithCredential(credential);
+                showToast("Email/Password ကို Google အကောင့်နဲ့ ချိတ်ဆက်ပြီးပါပြီ။");
+              } else if (newPassword !== null) {
+                showToast("Password အနည်းဆုံး ၆ လုံး လိုအပ်ပါတယ်။");
+              }
+            }
+          }
+          openAccountProfileModal();
+        } catch (err) {
+          console.error("AURA Google redirect result:", err);
+          showToast("Google Login မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error"));
+        }
+      }
+
       function initAuraFirebase() {
         try {
           if (!window.firebase || !CLOUD_CFG.apiKey) throw new Error("Firebase SDK or API key missing");
@@ -865,36 +918,26 @@
           auraAuth = app.auth();
           auraDb = app.firestore();
           auraAuth.onAuthStateChanged((fbUser) => {
-            auraFirebaseUser = fbUser || null;
             auraAuthReady = true;
-            if (fbUser) {
-              state.user = {
-                signedIn: true,
-                uid: fbUser.uid,
-                name: fbUser.displayName || (fbUser.email || "").split("@")[0] || "Aura User",
-                email: fbUser.email || "",
-                avatar: fbUser.photoURL || "",
-                suspended: false
-              };
-              state.firebaseConnected = true;
-              saveState();
-              renderHeader();
-              subscribeAuraOrders();
-            } else {
-              state.user = { signedIn: false, uid: "", name: "", email: "", avatar: "", suspended: false };
-              state.firebaseConnected = true;
-              if (auraOrdersUnsubscribe) auraOrdersUnsubscribe();
-              auraOrdersUnsubscribe = null;
-              saveState();
-              renderHeader();
-            }
+            applyAuraFirebaseUser(fbUser);
           });
+          handleAuraGoogleRedirectResult();
         } catch (err) {
           console.error("AURA Firebase init:", err);
           state.firebaseConnected = false;
           renderHeader();
           showToast("Firebase မချိတ်ဆက်နိုင်ပါ။ Config ကိုစစ်ဆေးပါ။");
         }
+      }
+
+      function auraDataUrlToBlob(dataUrl) {
+        const parts = String(dataUrl || "").split(",");
+        if (parts.length !== 2) throw new Error("Receipt image data မမှန်ပါ။");
+        const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || "image/png";
+        const binary = atob(parts[1]);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new Blob([bytes], { type: mime });
       }
 
       function subscribeAuraOrders() {
@@ -911,11 +954,17 @@
               id: doc.id,
               voucherCode: d.transactionID || doc.id,
               serviceName: d.product || "Order",
+              packageLabel: "",
               primaryId: d.playerID || "",
               zoneId: d.serverID || "",
+              payerPhone: d.payerPhone || "",
+              receiptURL: d.receiptURL || "",
+              receiptDataUrl: d.receiptDataUrl || "",
+              receiptFileName: d.receiptFileName || "receipt.png",
               price: Number(d.price) || 0,
               paymentLabel: d.paymentMethod || "",
-              status: String(d.status || "Pending").toUpperCase(),
+              status: String(d.status || "Pending").toUpperCase() === "CANCELLED" ? "REJECTED" : String(d.status || "Pending").toUpperCase(),
+              rejectReason: d.rejectReason || "",
               createdAt: d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : Date.now(),
               date: d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "",
               cloudOrder: true,
@@ -2900,51 +2949,16 @@
         if (quickGoogleBtn) {
           quickGoogleBtn.addEventListener("click", async () => {
             if (!auraAuth) {
-              showToast("Firebase မချိတ်ဆက်ရသေးပါ။ Internet ကိုစစ်ဆေးပါ။");
+              showToast("Firebase မချိတ်ဆက်ရသေးပါ။ Internet သို့မဟုတ် Firebase Config ကိုစစ်ပါ။");
               return;
             }
             try {
               const provider = new firebase.auth.GoogleAuthProvider();
               provider.setCustomParameters({ prompt: "select_account" });
-              const result = await auraAuth.signInWithPopup(provider);
-              const signedUser = result.user;
-
-              // This account currently uses Google. Offer to link an Email/Password
-              // credential to the same Firebase UID so both sign-in methods work.
-              if (signedUser && signedUser.email) {
-                const setPassword = window.confirm(
-                  "Google Login အောင်မြင်ပါပြီ။ ဒီ Gmail နဲ့ Email/Password Login ပါ အသုံးပြုနိုင်အောင် Password ချိတ်ဆက်မလား?"
-                );
-                if (setPassword) {
-                  const newPassword = window.prompt("ချိတ်ဆက်မည့် Password အသစ်ထည့်ပါ (အနည်းဆုံး ၆ လုံး)။");
-                  if (newPassword && newPassword.length >= 6) {
-                    const credential = firebase.auth.EmailAuthProvider.credential(
-                      signedUser.email,
-                      newPassword
-                    );
-                    await signedUser.linkWithCredential(credential);
-                    showToast("Google Login နှင့် Email/Password ကို အကောင့်တစ်ခုတည်းတွင် ချိတ်ဆက်ပြီးပါပြီ။");
-                  } else if (newPassword !== null) {
-                    showToast("Password အနည်းဆုံး ၆ လုံး လိုအပ်ပါတယ်။ Google Login ဝင်ထားဆဲပါ။");
-                  } else {
-                    showToast("Google Login အောင်မြင်ပါပြီ။ Password မချိတ်ဆက်ရသေးပါ။");
-                  }
-                } else {
-                  showToast("Google Login အောင်မြင်ပါပြီ။");
-                }
-              }
-              openAccountProfileModal();
+              await auraAuth.signInWithRedirect(provider);
             } catch (err) {
-              const messages = {
-                "auth/popup-closed-by-user": "Google Login ကို ပိတ်လိုက်ပါတယ်။",
-                "auth/popup-blocked": "Browser က Popup ကို ပိတ်ထားပါတယ်။ Chrome မှာ Popup ခွင့်ပြုပါ။",
-                "auth/account-exists-with-different-credential": "ဒီ Gmail ကို အခြား Login နည်းလမ်းနဲ့ အသုံးပြုထားပါတယ်။",
-                "auth/provider-already-linked": "ဒီအကောင့်မှာ Email/Password ချိတ်ဆက်ပြီးသားပါ။",
-                "auth/credential-already-in-use": "ဒီ Email/Password က အခြားအကောင့်တစ်ခုမှာ အသုံးပြုနေပါတယ်။",
-                "auth/weak-password": "Password အနည်းဆုံး ၆ လုံး လိုအပ်ပါတယ်။"
-              };
-              console.error("AURA Google sign-in:", err);
-              showToast(messages[err.code] || ("Google Login မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error")));
+              console.error("AURA Google redirect start:", err);
+              showToast("Google Login မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error"));
             }
           });
         }
@@ -2956,7 +2970,8 @@
           if (!emailVal || !emailVal.includes("@")) return showToast("မှန်ကန်သော Email ထည့်ပါ။");
           if (passwordVal.length < 6) return showToast("Password အနည်းဆုံး ၆ လုံး ထည့်ပါ။");
           try {
-            await auraEmailSignIn(emailVal, passwordVal, createAccount);
+            const authResult = await auraEmailSignIn(emailVal, passwordVal, createAccount);
+            if (authResult && authResult.user) applyAuraFirebaseUser(authResult.user);
             showToast(createAccount ? "Account ဖန်တီးပြီးပါပြီ။" : "Login အောင်မြင်ပါပြီ။");
             openAccountProfileModal();
           } catch (err) {
@@ -3050,7 +3065,7 @@
             phone: ord.payerPhone || "",
             date: ord.date,
             status: ord.status === "COMPLETED" ? "COMPLETED" : ord.status === "REJECTED" ? "REJECTED" : "PENDING",
-            countdownText: ord.status === "PENDING" ? `Pending • Admin Review: ${formatCountdownMMSS(getRemainingSeconds(ord))}` : "",
+            countdownText: ord.status === "PENDING" ? `PENDING • ADMIN REVIEW` : "",
             rejectReason: ord.rejectReason || ""
           })),
           ...state.topUps.map((tu) => ({
@@ -3306,7 +3321,7 @@
                         : ord.status === "REJECTED"
                         ? "bg-rose-500/20 text-rose-300"
                         : "bg-amber-500/20 text-amber-300"
-                    }">${ord.status === "COMPLETED" ? "AUTO CONFIRMED" : ord.status === "REJECTED" ? "AUTO REJECTED" : "3M AUTO CHECK"}</span>
+                    }">${ord.status === "COMPLETED" ? "ADMIN CONFIRMED" : ord.status === "REJECTED" ? "ADMIN REJECTED" : "PENDING • ADMIN REVIEW"}</span>
                   </div>
                   ${
                     ord.status === "PENDING"
@@ -3342,10 +3357,10 @@
                     </div>
                   </div>
                   ${
-                    ord.receiptDataUrl
+                    (ord.receiptDataUrl || ord.receiptURL)
                       ? `<div class="pt-2 border-t border-purple-400/20">
                           <span class="block text-[10px] text-purple-200/70 mb-1">Uploaded PNG Receipt (${ord.receiptFileName || "receipt.png"})</span>
-                          <img src="${ord.receiptDataUrl}" alt="PNG Receipt" class="max-h-36 rounded-xl border border-purple-400/30 object-contain" />
+                          <img src="${ord.receiptDataUrl || ord.receiptURL}" alt="PNG Receipt" class="max-h-36 rounded-xl border border-purple-400/30 object-contain" />
                         </div>`
                       : ""
                   }
@@ -3415,7 +3430,7 @@ Date: ${ord.date}`;
                     <p class="text-[11px] text-sky-300 font-semibold">Ph No: ${ord.payerPhone || "-"} • ${ord.paymentLabel}</p>
                     ${
                       ord.status === "PENDING"
-                        ? `<p data-countdown-ord="${ord.id}" class="text-[11px] font-extrabold text-amber-300">Pending • Admin Review: ${formatCountdownMMSS(getRemainingSeconds(ord))}</p>`
+                        ? `<p data-countdown-ord="${ord.id}" class="text-[11px] font-extrabold text-amber-300">PENDING • ADMIN REVIEW</p>`
                         : ord.rejectReason
                         ? `<p class="text-[10px] font-bold text-rose-300">${ord.rejectReason}</p>`
                         : ""
@@ -3634,14 +3649,14 @@ Date: ${ord.date}`;
                             </p>
                             ${
                               ord.status === "PENDING"
-                                ? `<p data-countdown-ord="${ord.id}" class="text-[10px] font-extrabold text-amber-300">Pending • Admin Review: ${formatCountdownMMSS(getRemainingSeconds(ord))}</p>`
+                                ? `<p data-countdown-ord="${ord.id}" class="text-[10px] font-extrabold text-amber-300">PENDING • ADMIN REVIEW</p>`
                                 : ord.rejectReason
                                 ? `<p class="text-[10px] font-bold text-rose-300">${ord.rejectReason}</p>`
                                 : ""
                             }
                             <p class="text-[10px] text-purple-200/65">${ord.voucherCode} • ${ord.date}</p>
                             ${
-                              ord.receiptDataUrl
+                              (ord.receiptDataUrl || ord.receiptURL)
                                 ? `<button type="button" data-slip-ord="${ord.id}" class="adm-view-slip text-[11px] font-extrabold text-sky-300 underline">🖼️ PNG ပြေစာပုံ ကြည့်ရန် (${ord.receiptFileName || "receipt.png"})</button>`
                                 : ""
                             }
@@ -3834,29 +3849,45 @@ Date: ${ord.date}`;
         });
 
         document.querySelectorAll(".adm-approve-ord").forEach((btn) => {
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", async () => {
             const ord = state.orders.find((x) => x.id === btn.getAttribute("data-adm-approve"));
-            if (ord) {
+            if (!ord) return;
+            try {
+              if (ord.cloudOrder) {
+                if (!auraDb || !auraFirebaseUser || (auraFirebaseUser.email || "").toLowerCase() !== PRIMARY_ADMIN_EMAIL) throw new Error("Owner Admin အကောင့်ဖြင့် ဝင်ပါ။");
+                await auraDb.collection("Orders").doc(ord.id).update({ status: "Completed", verifiedAt: firebase.firestore.FieldValue.serverTimestamp(), rejectReason: "" });
+              }
               ord.status = "COMPLETED";
               ord.rejectReason = "";
               ord.verifiedAt = new Date().toLocaleString();
               saveState();
               openAdminDashboardModal();
               showToast(`Order ${ord.voucherCode} COMPLETED.`);
+            } catch (err) {
+              console.error("AURA approve order:", err);
+              showToast("Approve မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error"));
             }
           });
         });
 
         document.querySelectorAll(".adm-reject-ord").forEach((btn) => {
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", async () => {
             const ord = state.orders.find((x) => x.id === btn.getAttribute("data-adm-reject"));
-            if (ord) {
+            if (!ord) return;
+            try {
+              if (ord.cloudOrder) {
+                if (!auraDb || !auraFirebaseUser || (auraFirebaseUser.email || "").toLowerCase() !== PRIMARY_ADMIN_EMAIL) throw new Error("Owner Admin အကောင့်ဖြင့် ဝင်ပါ။");
+                await auraDb.collection("Orders").doc(ord.id).update({ status: "Rejected", rejectReason: "Rejected by Admin.", verifiedAt: firebase.firestore.FieldValue.serverTimestamp() });
+              }
               ord.status = "REJECTED";
               ord.rejectReason = "Rejected by Admin.";
               ord.verifiedAt = new Date().toLocaleString();
               saveState();
               openAdminDashboardModal();
               showToast(`Order ${ord.voucherCode} REJECTED.`);
+            } catch (err) {
+              console.error("AURA reject order:", err);
+              showToast("Reject မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error"));
             }
           });
         });
@@ -3864,12 +3895,12 @@ Date: ${ord.date}`;
         document.querySelectorAll(".adm-view-slip").forEach((btn) => {
           btn.addEventListener("click", () => {
             const ord = state.orders.find((x) => x.id === btn.getAttribute("data-slip-ord"));
-            if (!ord || !ord.receiptDataUrl) return;
+            if (!ord || !(ord.receiptDataUrl || ord.receiptURL)) return;
             openModal(
               `PNG Receipt • ${ord.voucherCode}`,
               `<div class="space-y-3 text-xs">
                 <p class="text-purple-200">Payer Phone: <strong class="text-sky-300">${ord.payerPhone || "-"}</strong></p>
-                <img src="${ord.receiptDataUrl}" alt="PNG Receipt" class="max-h-80 w-full rounded-xl object-contain border border-purple-400/30" />
+                <img src="${ord.receiptDataUrl || ord.receiptURL}" alt="PNG Receipt" class="max-h-80 w-full rounded-xl object-contain border border-purple-400/30" />
                 <button id="backAdminFromSlip" type="button" class="aura-login-gradient w-full rounded-xl py-2 text-xs font-extrabold text-white">Back to Admin</button>
               </div>`
             );
@@ -4409,25 +4440,37 @@ Date: ${ord.date}`;
             newOrder.userEmail = auraFirebaseUser.email || "";
             newOrder.cloudOrder = true;
             try {
+              if (!auraDb) throw new Error("Firebase Firestore မချိတ်ဆက်ရသေးပါ။");
+              if (!currentOrderReceiptDataUrl || !String(currentOrderReceiptDataUrl).startsWith("data:image/png;base64,")) {
+                throw new Error("PNG ပြေစာပုံကို အရင်ရွေးပေးပါ။");
+              }
+              const receiptBlob = auraDataUrlToBlob(currentOrderReceiptDataUrl);
+              // Firestore documents are limited to 1 MiB. Keep the raw PNG small
+              // so the base64 data URL plus order fields stay safely below that limit.
+              if (receiptBlob.size > 300 * 1024) throw new Error("ပြေစာပုံသည် 300KB ထက်ကြီးနေပါသည်။ ပုံကိုချုံ့ပြီး ပြန်တင်ပါ။");
               const cloudOrder = {
                 uid: auraFirebaseUser.uid,
                 userEmail: auraFirebaseUser.email || "",
                 createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                paymentMethod: pm.label || pm.id || "KBZPay",
+                paymentMethod: pm.label || pm.id || "KBZPay (KPay)",
                 playerID: primaryId,
                 price: Number(finalPrice),
                 product: `${item.fullName || item.name} - ${pkg.label}`,
                 serverID: zoneId,
+                payerPhone,
+                receiptDataUrl: currentOrderReceiptDataUrl,
+                receiptFileName: currentOrderReceiptFileName || "receipt.png",
                 status: "Pending",
                 transactionID: voucherCode,
                 isDemo: false
               };
               const docRef = await auraDb.collection("Orders").add(cloudOrder);
               newOrder.id = docRef.id;
+              newOrder.receiptDataUrl = currentOrderReceiptDataUrl;
               newOrder.status = "PENDING";
             } catch (err) {
               console.error("AURA order save:", err);
-              showToast("Firestore မှာ Order မသိမ်းနိုင်ပါ။ Rules ကိုစစ်ဆေးပါ။");
+              showToast("Order မသိမ်းနိုင်ပါ: " + (err.code || err.message || "Firestore Rules ကိုစစ်ပါ။"));
               return;
             }
             state.orders.push(newOrder);
