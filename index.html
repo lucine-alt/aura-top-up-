@@ -15,7 +15,7 @@
       authDomain: "aura-top-up-fd609.firebaseapp.com",
       databaseURL: "https://aura-top-up-fd609-default-rtdb.firebaseio.com",
       storageBucket: "aura-top-up-fd609.firebasestorage.app",
-      apiKey: "",
+      apiKey: "AIzaSyDkCgqgLy2GC_kNbReVdzUnyULYnNEYjkI",
       primaryAdminEmail: "ak0061266@gmail.com"
     };
   </script>
@@ -618,7 +618,7 @@
               <span id="selectedItemTypeBadge" class="shrink-0 bg-purple-500/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-purple-200">GAME</span>
             </div>
             <p id="selectedItemSubtitle" class="text-[10px] sm:text-[11px] text-purple-200/70 leading-tight">
-              3-Min Auto Verify • Tailored Account/ID Input
+              Admin Payment Review • Tailored Account/ID Input
             </p>
           </div>
         </div>
@@ -774,7 +774,7 @@
         <div class="flex items-start gap-2.5 border border-amber-400/40 bg-gradient-to-r from-amber-500/15 via-rose-500/12 to-amber-500/15 px-3 py-2.5">
           <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400/25 text-amber-300 text-xs font-black" aria-hidden="true">!</span>
           <p id="nonRefundableWarningText" data-i18n="nonRefundableWarning" class="text-[11px] sm:text-xs font-bold leading-relaxed text-amber-100">
-            သတိပေးချက်: ငွေလွှဲပြီးပါက ပြန်လည်ထုတ်ပေး (Refund) မည်မဟုတ်ပါ။ Order တင်ပြီး ၃ မိနစ် (180s) အတွင်း စစ်ဆေးပြီး မှန်လျှင် Auto Confirm နှင့် မှားလျှင် Auto Reject လုပ်ပေးပါမည်။
+            သတိပေးချက်: ငွေလွှဲပြီးပါက ပြန်လည်ထုတ်ပေး (Refund) မည်မဟုတ်ပါ။ Order တင်ပြီးနောက် Admin မှ ငွေပေးချေမှုကို စစ်ဆေးပြီး အတည်ပြုပေးပါမည်။
           </p>
         </div>
 
@@ -834,6 +834,9 @@
   <!-- TOAST -->
   <div id="auraToast" class="fixed bottom-4 left-1/2 z-50 hidden -translate-x-1/2 rounded-2xl border border-purple-300/40 bg-[#230e45]/95 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-2xl backdrop-blur-md"></div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script>
     (function () {
       "use strict";
@@ -843,7 +846,98 @@
       const DEFAULT_KPAY_NAME = "Aung Kyaw Htay";
       const DEFAULT_KPAY_NUMBER = "09651983254";
       const STORAGE_KEY = "AURA_DIGITAL_STORE_V13";
-      const AUTO_VERIFY_DURATION_MS = 3 * 60 * 1000; // 3 minutes (180 seconds)
+      const AUTO_VERIFY_DURATION_MS = 3 * 60 * 1000; // legacy countdown only
+      let auraAuth = null;
+      let auraDb = null;
+      let auraAuthReady = false;
+      let auraFirebaseUser = null;
+      let auraOrdersUnsubscribe = null;
+
+      function initAuraFirebase() {
+        try {
+          if (!window.firebase || !CLOUD_CFG.apiKey) throw new Error("Firebase SDK or API key missing");
+          const app = firebase.apps.length ? firebase.app() : firebase.initializeApp({
+            apiKey: CLOUD_CFG.apiKey,
+            authDomain: CLOUD_CFG.authDomain,
+            projectId: CLOUD_CFG.projectId,
+            storageBucket: CLOUD_CFG.storageBucket
+          });
+          auraAuth = app.auth();
+          auraDb = app.firestore();
+          auraAuth.onAuthStateChanged((fbUser) => {
+            auraFirebaseUser = fbUser || null;
+            auraAuthReady = true;
+            if (fbUser) {
+              state.user = {
+                signedIn: true,
+                uid: fbUser.uid,
+                name: fbUser.displayName || (fbUser.email || "").split("@")[0] || "Aura User",
+                email: fbUser.email || "",
+                avatar: fbUser.photoURL || "",
+                suspended: false
+              };
+              state.firebaseConnected = true;
+              saveState();
+              renderHeader();
+              subscribeAuraOrders();
+            } else {
+              state.user = { signedIn: false, uid: "", name: "", email: "", avatar: "", suspended: false };
+              state.firebaseConnected = true;
+              if (auraOrdersUnsubscribe) auraOrdersUnsubscribe();
+              auraOrdersUnsubscribe = null;
+              saveState();
+              renderHeader();
+            }
+          });
+        } catch (err) {
+          console.error("AURA Firebase init:", err);
+          state.firebaseConnected = false;
+          renderHeader();
+          showToast("Firebase မချိတ်ဆက်နိုင်ပါ။ Config ကိုစစ်ဆေးပါ။");
+        }
+      }
+
+      function subscribeAuraOrders() {
+        if (!auraDb || !auraFirebaseUser) return;
+        if (auraOrdersUnsubscribe) auraOrdersUnsubscribe();
+        const admin = (auraFirebaseUser.email || "").toLowerCase() === PRIMARY_ADMIN_EMAIL;
+        const query = admin
+          ? auraDb.collection("Orders")
+          : auraDb.collection("Orders").where("uid", "==", auraFirebaseUser.uid);
+        auraOrdersUnsubscribe = query.onSnapshot((snapshot) => {
+          const cloudOrders = snapshot.docs.map((doc) => {
+            const d = doc.data() || {};
+            return {
+              id: doc.id,
+              voucherCode: d.transactionID || doc.id,
+              serviceName: d.product || "Order",
+              primaryId: d.playerID || "",
+              zoneId: d.serverID || "",
+              price: Number(d.price) || 0,
+              paymentLabel: d.paymentMethod || "",
+              status: String(d.status || "Pending").toUpperCase(),
+              createdAt: d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : Date.now(),
+              date: d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "",
+              cloudOrder: true,
+              uid: d.uid || ""
+            };
+          });
+          const localOnly = state.orders.filter(o => !o.cloudOrder && o.uid !== auraFirebaseUser.uid);
+          state.orders = localOnly.concat(cloudOrders);
+          saveState();
+          renderAll();
+        }, (err) => {
+          console.error("AURA Orders sync:", err);
+          showToast("Orders Sync မအောင်မြင်ပါ။ Firestore Rules ကိုစစ်ဆေးပါ။");
+        });
+      }
+
+      async function auraEmailSignIn(email, password, createAccount) {
+        if (!auraAuth) throw new Error("Firebase မချိတ်ဆက်ရသေးပါ။");
+        return createAccount
+          ? auraAuth.createUserWithEmailAndPassword(email, password)
+          : auraAuth.signInWithEmailAndPassword(email, password);
+      }
 
       const LANGUAGES = [
         { code: "mm", shortLabel: "MM", label: "မြန်မာ (MM)" },
@@ -855,7 +949,7 @@
       ];
 
       const SIX_LANG_MARQUEE_TEXT =
-        "🎉 ကြိုဆိုပါတယ် / Welcome / ยินดีต้อนรับ / 欢迎 / いらっしゃいませ / 환영합니다 • 🙏 အားပေးမှုကို အထူးကျေးဇူးတင်ပါသည် / Thank you for your support / ขอบคุณสำหรับการสนับสนุน / 感谢您的支持 / ご支援ありがとうございます / 성원해 주셔서 감사합니다 • ⚡ AURA DIGITAL STORE • KBZPay (KPay): 09651983254 (Aung Kyaw Htay) • 3-Min Auto Confirm / Reject ✨";
+        "🎉 ကြိုဆိုပါတယ် / Welcome / ยินดีต้อนรับ / 欢迎 / いらっしゃいませ / 환영합니다 • 🙏 အားပေးမှုကို အထူးကျေးဇူးတင်ပါသည် / Thank you for your support / ขอบคุณสำหรับการสนับสนุน / 感谢您的支持 / ご支援ありがとうございます / 성원해 주셔서 감사합니다 • ⚡ AURA DIGITAL STORE • KBZPay (KPay): 09651983254 (Aung Kyaw Htay) • Admin Payment Review ✨";
 
       function getFlagSvg(code) {
         switch (code) {
@@ -932,7 +1026,7 @@
           totalPayableLabel: "စုစုပေါင်း ကျသင့်ငွေ",
           placeOrderBtn: "အခုပဲ ဝယ်ယူမည် (Order Now)",
           noAvailableText: "No available",
-          nonRefundableWarning: "သတိပေးချက်: ငွေလွှဲပြီးပါက ပြန်လည်ထုတ်ပေး (Refund) မည်မဟုတ်ပါ။ Order တင်ပြီး ၃ မိနစ် (180s) အတွင်း စစ်ဆေးပြီး မှန်လျှင် Auto Confirm နှင့် မှားလျှင် Auto Reject လုပ်ပေးပါမည်။",
+          nonRefundableWarning: "သတိပေးချက်: ငွေလွှဲပြီးပါက ပြန်လည်ထုတ်ပေး (Refund) မည်မဟုတ်ပါ။ Order တင်ပြီးနောက် Admin မှ ငွေပေးချေမှုကို စစ်ဆေးပြီး အတည်ပြုပေးပါမည်။",
           banners: [
             {
               tag: "MLBB RIVALS",
@@ -976,12 +1070,12 @@
           totalPayableLabel: "Total Payable",
           placeOrderBtn: "Order Now",
           noAvailableText: "No available",
-          nonRefundableWarning: "Notice: Payments are strictly non-refundable once transferred. Valid orders auto-confirm within 3 minutes; invalid details auto-reject within 3 minutes.",
+          nonRefundableWarning: "Notice: Payments are strictly non-refundable once transferred. Orders remain pending until an administrator verifies the payment.",
           banners: [
             {
               tag: "MLBB INSTANT TOP-UP",
               title: "Mobile Legends Diamonds & Weekly Diamond Pass",
-              desc: "ID + Server ID with 3-min Auto Confirm • KBZPay 09651983254"
+              desc: "ID + Server ID with Admin Payment Review • KBZPay 09651983254"
             },
             {
               tag: "24/7 FAST DELIVERY",
@@ -1864,75 +1958,13 @@
       }
 
       function runThreeMinuteAutoVerification() {
-        const now = Date.now();
-        let changed = false;
-
-        state.orders.forEach((ord) => {
-          if (ord.status === "PENDING") {
-            const deadline = Number(ord.autoVerifyDeadline) || (Number(ord.createdAt) || now) + AUTO_VERIFY_DURATION_MS;
-            if (now >= deadline) {
-              const check = evaluateOrderValidity(ord);
-              if (check.valid) {
-                ord.status = "COMPLETED";
-                ord.rejectReason = "";
-                ord.verifiedAt = new Date().toLocaleString();
-                ord.verifiedMode = "AUTO_CONFIRM_3M";
-                showToast(`✓ Order (${ord.voucherCode}) ၃ မိနစ်အတွင်း Auto Confirm ဖြစ်သွားပါပြီ!`);
-              } else {
-                ord.status = "REJECTED";
-                ord.rejectReason = check.reason || "၃ မိနစ်စစ်ဆေးချက်အရ မမှန်ကန်သောကြောင့် Auto Reject ဖြစ်ပါသည်။";
-                ord.verifiedAt = new Date().toLocaleString();
-                ord.verifiedMode = "AUTO_REJECT_3M";
-                showToast(`✕ Order (${ord.voucherCode}) မမှန်ကန်သောကြောင့် Auto Reject ဖြစ်သွားပါသည်။`);
-              }
-              changed = true;
-            }
-          }
-        });
-
-        state.topUps.forEach((tu) => {
-          if (tu.status === "PENDING") {
-            const deadline = Number(tu.autoVerifyDeadline) || (Number(tu.createdAt) || now) + AUTO_VERIFY_DURATION_MS;
-            if (now >= deadline) {
-              const check = evaluateTopUpValidity(tu);
-              if (check.valid) {
-                tu.status = "APPROVED";
-                tu.rejectReason = "";
-                tu.verifiedAt = new Date().toLocaleString();
-                tu.verifiedMode = "AUTO_CONFIRM_3M";
-                const amt = Number(tu.amount) || 0;
-                state.balance += amt;
-                state.approvedTopUpTotal += amt;
-                syncUserRecord();
-                showToast(`✓ Top-Up (+${formatMMK(amt)}) ၃ မိနစ်အတွင်း Auto Confirm ဖြစ်သွားပါပြီ!`);
-              } else {
-                tu.status = "REJECTED";
-                tu.rejectReason = check.reason || "၃ မိနစ်စစ်ဆေးချက်အရ မမှန်ကန်သောကြောင့် Auto Reject ဖြစ်ပါသည်။";
-                tu.verifiedAt = new Date().toLocaleString();
-                tu.verifiedMode = "AUTO_REJECT_3M";
-                showToast(`✕ Top-Up (${tu.id}) မမှန်ကန်သောကြောင့် Auto Reject ဖြစ်သွားပါသည်။`);
-              }
-              changed = true;
-            }
-          }
-        });
-
-        if (changed) {
-          saveState();
-          renderHeader();
-        }
-
-        // Update live countdown labels if open in modal
-        document.querySelectorAll("[data-countdown-ord]").forEach((el) => {
-          const id = el.getAttribute("data-countdown-ord");
-          const ord = state.orders.find((o) => o.id === id);
-          if (ord && ord.status === "PENDING") {
-            el.textContent = `3m Auto Check: ${formatCountdownMMSS(getRemainingSeconds(ord))}`;
-          }
-        });
+        // A browser timer or uploaded receipt cannot verify a real payment.
+        // Orders and wallet top-ups remain pending until an authorized admin
+        // verifies the transfer through a trusted process.
+        return;
       }
 
-      function initBackgroundParticles() {
+            function initBackgroundParticles() {
         try {
           const layer = document.getElementById("auraStarsLayer");
           if (!layer) return;
@@ -2824,11 +2856,10 @@
 
                   <div class="space-y-2 pt-1 border-t border-purple-400/15">
                     <p class="text-[11px] font-bold text-purple-200/80">Or Sign in with Name &amp; Gmail:</p>
-                    <input id="loginNameInput" type="text" value="Aung Kyaw" placeholder="Display Name" class="w-full rounded-xl border border-purple-400/30 bg-[#1a0d36] px-3 py-2 text-xs text-white focus:border-purple-400 focus:outline-none" />
-                    <input id="loginEmailInput" type="email" value="${PRIMARY_ADMIN_EMAIL}" placeholder="example@gmail.com" class="w-full rounded-xl border border-purple-400/30 bg-[#1a0d36] px-3 py-2 text-xs text-white focus:border-purple-400 focus:outline-none" />
-                    <button id="submitCustomLoginBtn" type="button" class="aura-login-gradient w-full rounded-xl py-2.5 text-xs font-extrabold text-white">
-                      Sign In &amp; Sync Profile
-                    </button>
+                    <input id="loginEmailInput" type="email" autocomplete="email" placeholder="Email address" class="w-full rounded-xl border border-purple-400/30 bg-[#1a0d36] px-3 py-2 text-xs text-white focus:border-purple-400 focus:outline-none" />
+                    <input id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="Password (at least 6 characters)" class="w-full rounded-xl border border-purple-400/30 bg-[#1a0d36] px-3 py-2 text-xs text-white focus:border-purple-400 focus:outline-none" />
+                    <button id="submitCustomLoginBtn" type="button" class="aura-login-gradient w-full rounded-xl py-2.5 text-xs font-extrabold text-white">Sign In</button>
+                    <button id="createFirebaseAccountBtn" type="button" class="w-full rounded-xl border border-purple-400/35 bg-purple-500/15 py-2.5 text-xs font-extrabold text-purple-100">Create Account</button>
                   </div>
                 </div>
               `
@@ -2866,61 +2897,42 @@
         );
 
         const quickGoogleBtn = document.getElementById("googleQuickSignInBtn");
-        if (quickGoogleBtn) {
-          quickGoogleBtn.addEventListener("click", () => {
-            state.user = {
-              signedIn: true,
-              name: "Aung Kyaw",
-              email: PRIMARY_ADMIN_EMAIL,
-              avatar: makeAvatarDataUrl("AK", "#6366f1", "#ec4899"),
-              suspended: false
-            };
-            syncUserRecord();
-            saveState();
-            renderHeader();
-            openAccountProfileModal();
-            showToast(`Signed in as ${PRIMARY_ADMIN_EMAIL}`);
-          });
-        }
-
+        if (quickGoogleBtn) quickGoogleBtn.remove();
         const customLoginBtn = document.getElementById("submitCustomLoginBtn");
-        if (customLoginBtn) {
-          customLoginBtn.addEventListener("click", () => {
-            const nameVal = (document.getElementById("loginNameInput").value || "").trim() || "Aura User";
-            const emailVal = (document.getElementById("loginEmailInput").value || "").trim().toLowerCase();
-            if (!emailVal || !emailVal.includes("@")) {
-              showToast("ကျေးဇူးပြု၍ မှန်ကန်သော Gmail ထည့်သွင်းပါ။");
-              return;
-            }
-            state.user = {
-              signedIn: true,
-              name: nameVal,
-              email: emailVal,
-              avatar: makeAvatarDataUrl(nameVal, "#6366f1", "#ec4899"),
-              suspended: false
-            };
-            syncUserRecord();
-            saveState();
-            renderHeader();
+        const createAccountBtn = document.getElementById("createFirebaseAccountBtn");
+        const performFirebaseAuth = async (createAccount) => {
+          const emailVal = (document.getElementById("loginEmailInput")?.value || "").trim().toLowerCase();
+          const passwordVal = document.getElementById("loginPasswordInput")?.value || "";
+          if (!emailVal || !emailVal.includes("@")) return showToast("မှန်ကန်သော Email ထည့်ပါ။");
+          if (passwordVal.length < 6) return showToast("Password အနည်းဆုံး ၆ လုံး ထည့်ပါ။");
+          try {
+            await auraEmailSignIn(emailVal, passwordVal, createAccount);
+            showToast(createAccount ? "Account ဖန်တီးပြီးပါပြီ။" : "Login အောင်မြင်ပါပြီ။");
             openAccountProfileModal();
-            showToast(`Welcome, ${nameVal}!`);
-          });
-        }
+          } catch (err) {
+            const msg = ({
+              "auth/email-already-in-use": "ဒီ Email နဲ့ Account ရှိပြီးသားပါ။ Sign In လုပ်ပါ။",
+              "auth/invalid-credential": "Email သို့မဟုတ် Password မှားနေပါတယ်။",
+              "auth/weak-password": "Password အနည်းဆုံး ၆ လုံး လိုအပ်ပါတယ်။",
+              "auth/invalid-email": "Email ပုံစံ မမှန်ပါ။",
+              "auth/network-request-failed": "Internet connection ကို စစ်ဆေးပါ။"
+            })[err.code] || err.message || "Authentication မအောင်မြင်ပါ။";
+            showToast(msg);
+          }
+        };
+        if (customLoginBtn) customLoginBtn.addEventListener("click", () => performFirebaseAuth(false));
+        if (createAccountBtn) createAccountBtn.addEventListener("click", () => performFirebaseAuth(true));
 
         const logoutBtn = document.getElementById("profileLogoutBtn");
         if (logoutBtn) {
-          logoutBtn.addEventListener("click", () => {
-            state.user = {
-              signedIn: false,
-              name: "",
-              email: "",
-              avatar: "",
-              suspended: false
-            };
-            saveState();
-            renderHeader();
-            openAccountProfileModal();
-            showToast("Logged out successfully.");
+          logoutBtn.addEventListener("click", async () => {
+            try {
+              if (auraAuth) await auraAuth.signOut();
+              showToast("Logout အောင်မြင်ပါပြီ။");
+              openAccountProfileModal();
+            } catch (err) {
+              showToast("Logout မအောင်မြင်ပါ။");
+            }
           });
         }
 
@@ -2988,7 +3000,7 @@
             phone: ord.payerPhone || "",
             date: ord.date,
             status: ord.status === "COMPLETED" ? "COMPLETED" : ord.status === "REJECTED" ? "REJECTED" : "PENDING",
-            countdownText: ord.status === "PENDING" ? `3m Auto Check: ${formatCountdownMMSS(getRemainingSeconds(ord))}` : "",
+            countdownText: ord.status === "PENDING" ? `Pending • Admin Review: ${formatCountdownMMSS(getRemainingSeconds(ord))}` : "",
             rejectReason: ord.rejectReason || ""
           })),
           ...state.topUps.map((tu) => ({
@@ -3001,7 +3013,7 @@
             phone: tu.phone || "",
             date: tu.date,
             status: tu.status === "APPROVED" ? "COMPLETED" : tu.status === "REJECTED" ? "REJECTED" : "PENDING",
-            countdownText: tu.status === "PENDING" ? `3m Auto Check: ${formatCountdownMMSS(getRemainingSeconds(tu))}` : "",
+            countdownText: tu.status === "PENDING" ? `Pending • Admin Review: ${formatCountdownMMSS(getRemainingSeconds(tu))}` : "",
             rejectReason: tu.rejectReason || ""
           }))
         ].reverse();
@@ -3248,7 +3260,7 @@
                   </div>
                   ${
                     ord.status === "PENDING"
-                      ? `<p data-countdown-ord="${ord.id}" class="text-[11px] font-extrabold text-sky-300">3m Auto Check: ${formatCountdownMMSS(remSec)}</p>`
+                      ? `<p data-countdown-ord="${ord.id}" class="text-[11px] font-extrabold text-sky-300">Pending • Admin Review: ${formatCountdownMMSS(remSec)}</p>`
                       : ord.rejectReason
                       ? `<p class="text-[11px] font-bold text-rose-300">Reason: ${ord.rejectReason}</p>`
                       : ""
@@ -3353,7 +3365,7 @@ Date: ${ord.date}`;
                     <p class="text-[11px] text-sky-300 font-semibold">Ph No: ${ord.payerPhone || "-"} • ${ord.paymentLabel}</p>
                     ${
                       ord.status === "PENDING"
-                        ? `<p data-countdown-ord="${ord.id}" class="text-[11px] font-extrabold text-amber-300">3m Auto Check: ${formatCountdownMMSS(getRemainingSeconds(ord))}</p>`
+                        ? `<p data-countdown-ord="${ord.id}" class="text-[11px] font-extrabold text-amber-300">Pending • Admin Review: ${formatCountdownMMSS(getRemainingSeconds(ord))}</p>`
                         : ord.rejectReason
                         ? `<p class="text-[10px] font-bold text-rose-300">${ord.rejectReason}</p>`
                         : ""
@@ -3572,7 +3584,7 @@ Date: ${ord.date}`;
                             </p>
                             ${
                               ord.status === "PENDING"
-                                ? `<p data-countdown-ord="${ord.id}" class="text-[10px] font-extrabold text-amber-300">3m Auto Check: ${formatCountdownMMSS(getRemainingSeconds(ord))}</p>`
+                                ? `<p data-countdown-ord="${ord.id}" class="text-[10px] font-extrabold text-amber-300">Pending • Admin Review: ${formatCountdownMMSS(getRemainingSeconds(ord))}</p>`
                                 : ord.rejectReason
                                 ? `<p class="text-[10px] font-bold text-rose-300">${ord.rejectReason}</p>`
                                 : ""
@@ -4273,7 +4285,12 @@ Date: ${ord.date}`;
 
         const submitOrderBtn = document.getElementById("submitOrderBtn");
         if (submitOrderBtn) {
-          submitOrderBtn.addEventListener("click", () => {
+          submitOrderBtn.addEventListener("click", async () => {
+            if (!auraAuthReady || !auraFirebaseUser) {
+              showToast("Order တင်ရန် Firebase Account အရင်ဝင်ပါ။");
+              openAccountProfileModal();
+              return;
+            }
             if (state.user && state.user.suspended) {
               showToast("ဤအကောင့်ကို ခေတ္တပိတ်သိမ်းထားပါသည်။");
               return;
@@ -4338,6 +4355,31 @@ Date: ${ord.date}`;
               date: new Date().toLocaleString()
             };
 
+            newOrder.uid = auraFirebaseUser.uid;
+            newOrder.userEmail = auraFirebaseUser.email || "";
+            newOrder.cloudOrder = true;
+            try {
+              const cloudOrder = {
+                uid: auraFirebaseUser.uid,
+                userEmail: auraFirebaseUser.email || "",
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                paymentMethod: pm.label || pm.id || "KBZPay",
+                playerID: primaryId,
+                price: Number(finalPrice),
+                product: `${item.fullName || item.name} - ${pkg.label}`,
+                serverID: zoneId,
+                status: "Pending",
+                transactionID: voucherCode,
+                isDemo: false
+              };
+              const docRef = await auraDb.collection("Orders").add(cloudOrder);
+              newOrder.id = docRef.id;
+              newOrder.status = "PENDING";
+            } catch (err) {
+              console.error("AURA order save:", err);
+              showToast("Firestore မှာ Order မသိမ်းနိုင်ပါ။ Rules ကိုစစ်ဆေးပါ။");
+              return;
+            }
             state.orders.push(newOrder);
             state.promoCode = "";
             state.promoDiscount = 0;
@@ -4348,7 +4390,7 @@ Date: ${ord.date}`;
             clearReceiptSelection();
             renderHeader();
             renderCheckout();
-            showToast(`Order (${voucherCode}) တင်ပြီးပါပြီ • ၃ မိနစ်အတွင်း Auto Confirm / Reject ဖြစ်ပါမည်။`);
+            showToast(`Order (${voucherCode}) တင်ပြီးပါပြီ။ Admin စစ်ဆေးရန် Pending ထားပါသည်။`);
             openOrdersVoucherModal(orderId);
           });
         }
@@ -4360,6 +4402,7 @@ Date: ${ord.date}`;
       document.addEventListener("DOMContentLoaded", () => {
         initBackgroundParticles();
         bindGlobalEvents();
+        initAuraFirebase();
         renderAll();
         applySavedIdsToCheckout(true);
       });
