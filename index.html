@@ -2897,7 +2897,57 @@
         );
 
         const quickGoogleBtn = document.getElementById("googleQuickSignInBtn");
-        if (quickGoogleBtn) quickGoogleBtn.remove();
+        if (quickGoogleBtn) {
+          quickGoogleBtn.addEventListener("click", async () => {
+            if (!auraAuth) {
+              showToast("Firebase မချိတ်ဆက်ရသေးပါ။ Internet ကိုစစ်ဆေးပါ။");
+              return;
+            }
+            try {
+              const provider = new firebase.auth.GoogleAuthProvider();
+              provider.setCustomParameters({ prompt: "select_account" });
+              const result = await auraAuth.signInWithPopup(provider);
+              const signedUser = result.user;
+
+              // This account currently uses Google. Offer to link an Email/Password
+              // credential to the same Firebase UID so both sign-in methods work.
+              if (signedUser && signedUser.email) {
+                const setPassword = window.confirm(
+                  "Google Login အောင်မြင်ပါပြီ။ ဒီ Gmail နဲ့ Email/Password Login ပါ အသုံးပြုနိုင်အောင် Password ချိတ်ဆက်မလား?"
+                );
+                if (setPassword) {
+                  const newPassword = window.prompt("ချိတ်ဆက်မည့် Password အသစ်ထည့်ပါ (အနည်းဆုံး ၆ လုံး)။");
+                  if (newPassword && newPassword.length >= 6) {
+                    const credential = firebase.auth.EmailAuthProvider.credential(
+                      signedUser.email,
+                      newPassword
+                    );
+                    await signedUser.linkWithCredential(credential);
+                    showToast("Google Login နှင့် Email/Password ကို အကောင့်တစ်ခုတည်းတွင် ချိတ်ဆက်ပြီးပါပြီ။");
+                  } else if (newPassword !== null) {
+                    showToast("Password အနည်းဆုံး ၆ လုံး လိုအပ်ပါတယ်။ Google Login ဝင်ထားဆဲပါ။");
+                  } else {
+                    showToast("Google Login အောင်မြင်ပါပြီ။ Password မချိတ်ဆက်ရသေးပါ။");
+                  }
+                } else {
+                  showToast("Google Login အောင်မြင်ပါပြီ။");
+                }
+              }
+              openAccountProfileModal();
+            } catch (err) {
+              const messages = {
+                "auth/popup-closed-by-user": "Google Login ကို ပိတ်လိုက်ပါတယ်။",
+                "auth/popup-blocked": "Browser က Popup ကို ပိတ်ထားပါတယ်။ Chrome မှာ Popup ခွင့်ပြုပါ။",
+                "auth/account-exists-with-different-credential": "ဒီ Gmail ကို အခြား Login နည်းလမ်းနဲ့ အသုံးပြုထားပါတယ်။",
+                "auth/provider-already-linked": "ဒီအကောင့်မှာ Email/Password ချိတ်ဆက်ပြီးသားပါ။",
+                "auth/credential-already-in-use": "ဒီ Email/Password က အခြားအကောင့်တစ်ခုမှာ အသုံးပြုနေပါတယ်။",
+                "auth/weak-password": "Password အနည်းဆုံး ၆ လုံး လိုအပ်ပါတယ်။"
+              };
+              console.error("AURA Google sign-in:", err);
+              showToast(messages[err.code] || ("Google Login မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error")));
+            }
+          });
+        }
         const customLoginBtn = document.getElementById("submitCustomLoginBtn");
         const createAccountBtn = document.getElementById("createFirebaseAccountBtn");
         const performFirebaseAuth = async (createAccount) => {
@@ -2916,7 +2966,7 @@
               "auth/weak-password": "Password အနည်းဆုံး ၆ လုံး လိုအပ်ပါတယ်။",
               "auth/invalid-email": "Email ပုံစံ မမှန်ပါ။",
               "auth/network-request-failed": "Internet connection ကို စစ်ဆေးပါ။"
-            })[err.code] || err.message || "Authentication မအောင်မြင်ပါ။";
+            })[err.code] || ("Authentication မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error"));
             showToast(msg);
           }
         };
