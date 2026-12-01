@@ -849,7 +849,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
   <script>
     (function () {
       "use strict";
@@ -867,7 +866,6 @@
       let auraWalletUnsubscribe = null;
       let auraTopUpsUnsubscribe = null;
       let auraSettingsUnsubscribe = null;
-      let auraFunctions = null;
 
       function subscribeAuraWalletAndTopUps() {
         if (auraWalletUnsubscribe) auraWalletUnsubscribe();
@@ -1003,7 +1001,6 @@
           });
           auraAuth = app.auth();
           auraDb = app.firestore();
-          auraFunctions = app.functions("asia-southeast1");
 
           // Explicit local-only emulator mode. It cannot activate on a hosted domain.
           const emulatorRequested = new URLSearchParams(window.location.search).get("auraEmulator") === "1";
@@ -1011,7 +1008,6 @@
           if (emulatorRequested && localHost) {
             auraAuth.useEmulator("http://127.0.0.1:9099");
             auraDb.useEmulator("127.0.0.1", 8080);
-            auraFunctions.useEmulator("127.0.0.1", 5001);
             console.info("AURA: Local Firebase Emulator mode enabled.");
           }
 
@@ -3366,8 +3362,8 @@
           submitTuBtn.addEventListener("click", async () => {
             const amt = Number(document.getElementById("walletTopUpAmtInput").value || 0);
             const phone = (document.getElementById("walletTopUpPhoneInput").value || "").trim();
-            if (!auraFirebaseUser || !auraFunctions) {
-              showToast("Wallet ငွေဖြည့်ရန် Google Account ဝင်ပြီး Backend ချိတ်ဆက်ထားရန် လိုအပ်ပါသည်။");
+            if (!auraFirebaseUser || !auraDb) {
+              showToast("Wallet ငွေဖြည့်ရန် Google Account ဝင်ထားရန် လိုအပ်ပါသည်။");
               return;
             }
             if (!Number.isSafeInteger(amt) || amt < 1000 || amt > 1000000) {
@@ -3389,14 +3385,23 @@
             submitTuBtn.disabled = true;
             submitTuBtn.textContent = "Submitting...";
             try {
-              const createRequest = auraFunctions.httpsCallable("createTopUpRequest");
               const selectedMethod = getSelectedTopUpMethod();
               const selectedAccount = getSelectedTopUpAccount();
               if (!selectedAccount.number) {
                 showToast(`${selectedMethod} အကောင့်နံပါတ်ကို Admin က မသတ်မှတ်ရသေးပါ။`);
                 return;
               }
-              await createRequest({ amount: amt, method: selectedMethod, payerPhone: phone, receiptDataUrl: slipData });
+              await auraDb.collection("TopUpRequests").add({
+                uid: auraFirebaseUser.uid,
+                userEmail: (auraFirebaseUser.email || "").toLowerCase(),
+                amount: amt,
+                method: selectedMethod,
+                payerPhone: phone,
+                receiptDataUrl: slipData,
+                receiptFileName: "receipt.png",
+                status: "PENDING",
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
               state.totalTopUpSubmitted += amt;
               saveState();
               openWalletTopUpModal("pending");
@@ -4031,15 +4036,26 @@ Date: ${ord.date}`;
         document.querySelectorAll(".adm-tu-ok").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const requestId = btn.getAttribute("data-tu-ok");
-            if (!auraFunctions || !isCurrentUserAdmin()) {
-              showToast("Owner Admin Account နှင့် Wallet Backend လိုအပ်ပါသည်။");
+            if (!auraDb || !isCurrentUserAdmin()) {
+              showToast("Owner Admin Account ဖြင့် ဝင်ပါ။");
               return;
             }
             btn.disabled = true;
             try {
-              const review = auraFunctions.httpsCallable("reviewTopUpRequest");
-              const result = await review({ requestId, decision: "APPROVE" });
-              showToast(result.data?.alreadyReviewed ? "ဒီ Top-Up ကို စစ်ဆေးပြီးသားပါ။" : "Approved — Wallet Balance တိုးပြီးပါပြီ။");
+              const requestRef = auraDb.collection("TopUpRequests").doc(requestId);
+              let alreadyReviewed = false;
+              await auraDb.runTransaction(async (tx) => {
+                const requestSnap = await tx.get(requestRef);
+                if (!requestSnap.exists) throw new Error("Top-Up Request မတွေ့ပါ။");
+                const requestData = requestSnap.data() || {};
+                if (String(requestData.status || "").toUpperCase() !== "PENDING") { alreadyReviewed = true; return; }
+                const walletRef = auraDb.collection("Wallets").doc(requestData.uid);
+                const walletSnap = await tx.get(walletRef);
+                const oldBalance = walletSnap.exists ? Number((walletSnap.data() || {}).balance) || 0 : 0;
+                tx.set(walletRef, { balance: oldBalance + Number(requestData.amount), lastTopUpId: requestId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                tx.update(requestRef, { status: "APPROVED", reviewedAt: firebase.firestore.FieldValue.serverTimestamp(), reviewedBy: auraFirebaseUser.uid });
+              });
+              showToast(alreadyReviewed ? "ဒီ Top-Up ကို စစ်ဆေးပြီးသားပါ။" : "Approved — Wallet Balance တိုးပြီးပါပြီ။");
               openAdminDashboardModal();
             } catch (err) {
               console.error("AURA approve top-up:", err);
@@ -4051,14 +4067,19 @@ Date: ${ord.date}`;
         document.querySelectorAll(".adm-tu-no").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const requestId = btn.getAttribute("data-tu-no");
-            if (!auraFunctions || !isCurrentUserAdmin()) {
-              showToast("Owner Admin Account နှင့် Wallet Backend လိုအပ်ပါသည်။");
+            if (!auraDb || !isCurrentUserAdmin()) {
+              showToast("Owner Admin Account ဖြင့် ဝင်ပါ။");
               return;
             }
             btn.disabled = true;
             try {
-              const review = auraFunctions.httpsCallable("reviewTopUpRequest");
-              await review({ requestId, decision: "REJECT" });
+              const requestRef = auraDb.collection("TopUpRequests").doc(requestId);
+              await auraDb.runTransaction(async (tx) => {
+                const snap = await tx.get(requestRef);
+                if (!snap.exists) throw new Error("Top-Up Request မတွေ့ပါ။");
+                if (String((snap.data() || {}).status || "").toUpperCase() !== "PENDING") throw new Error("ဒီ Request ကို စစ်ဆေးပြီးသားပါ။");
+                tx.update(requestRef, { status: "REJECTED", reviewedAt: firebase.firestore.FieldValue.serverTimestamp(), reviewedBy: auraFirebaseUser.uid, rejectReason: "Rejected by Admin." });
+              });
               showToast("Top-Up ကို Reject လုပ်ပြီးပါပြီ။");
               openAdminDashboardModal();
             } catch (err) {
@@ -4107,8 +4128,8 @@ Date: ${ord.date}`;
             saveState();
             renderCatalog();
             renderCheckout();
-            if (!auraFunctions || !isCurrentUserAdmin()) {
-              showToast("Catalog ကို ဒီ Browser မှာ သိမ်းပြီးပါပြီ။ Cloud ဝယ်ယူစနစ်အတွက် Owner Admin Login + Backend လိုအပ်ပါသည်။");
+            if (!auraDb || !isCurrentUserAdmin()) {
+              showToast("Catalog ကို ဒီ Browser မှာ သိမ်းပြီးပါပြီ။ Cloud သိမ်းရန် Owner Admin Login လိုအပ်ပါသည်。");
               return;
             }
             const catalogItems = state.catalog.map((item) => ({
@@ -4118,9 +4139,14 @@ Date: ${ord.date}`;
               packages: (item.packages || []).map((pkg) => ({ id: pkg.id, label: pkg.label, price: Number(pkg.price), enabled: pkg.enabled !== false }))
             }));
             try {
-              const saveCatalog = auraFunctions.httpsCallable("adminSaveCatalog");
-              const result = await saveCatalog({ items: catalogItems });
-              showToast(`Cloud Catalog ${result.data?.saved || 0} ခု သိမ်းပြီးပါပြီ။`);
+              const batch = auraDb.batch();
+              catalogItems.forEach((item) => {
+                const packagePrices = {};
+                item.packages.forEach((pkg) => { if (pkg.enabled && Number.isSafeInteger(pkg.price) && pkg.price > 0) packagePrices[String(pkg.id)] = Number(pkg.price); });
+                batch.set(auraDb.collection("Catalog").doc(String(item.id)), { name: item.name, category: item.category || "games", packagePrices, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+              });
+              await batch.commit();
+              showToast(`Cloud Catalog ${catalogItems.length} ခု သိမ်းပြီးပါပြီ။`);
             } catch (err) {
               console.error("AURA publish catalog:", err);
               showToast("Cloud Catalog မသိမ်းနိုင်ပါ: " + (err.message || err.code || "Unknown error"));
@@ -4168,17 +4194,17 @@ Date: ${ord.date}`;
             renderHeader();
             renderMarquee();
             renderCheckout();
-            if (!auraFunctions || !isCurrentUserAdmin()) {
+            if (!auraDb || !isCurrentUserAdmin()) {
               showToast("Local Settings သိမ်းပြီးပါပြီ။ Cloud သိမ်းရန် Owner Admin Login လိုအပ်ပါသည်။");
               return;
             }
             saveAllSettings.disabled = true;
             try {
-              const savePayments = auraFunctions.httpsCallable("adminSavePaymentSettings");
-              await savePayments({
+              await auraDb.collection("StoreSettings").doc("paymentMethods").set({
                 kpay: { accountName: kpay.accountName, accountNumber: kpay.accountNumber },
-                wavepay: { accountName: wavepay ? wavepay.accountName : "", accountNumber: wavepay ? wavepay.accountNumber : "" }
-              });
+                wavepay: { accountName: wavepay ? wavepay.accountName : "", accountNumber: wavepay ? wavepay.accountNumber : "" },
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
               showToast("KPay / WavePay Settings ကို Cloud မှာ သိမ်းပြီးပါပြီ။");
             } catch (err) {
               console.error("AURA save payment settings:", err);
@@ -4535,10 +4561,6 @@ Date: ${ord.date}`;
               openAccountProfileModal();
               return;
             }
-            if (!auraFunctions) {
-              showToast("Wallet Backend မချိတ်ဆက်ရသေးပါ။");
-              return;
-            }
             if (state.user && state.user.suspended) {
               showToast("ဤအကောင့်ကို ခေတ္တပိတ်သိမ်းထားပါသည်။");
               return;
@@ -4577,18 +4599,34 @@ Date: ${ord.date}`;
                 ? Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(16).padStart(2, "0")).join("")
                 : (Date.now().toString(36) + Math.random().toString(36).slice(2, 14));
               const idempotencyKey = ("AURA" + Date.now().toString(36) + randomPart).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100);
-              const purchase = auraFunctions.httpsCallable("purchaseWithWallet");
-              const result = await purchase({
-                amount,
-                gameId: String(item.id),
-                packageId: String(pkg.id),
-                playerID: primaryId,
-                serverID: zoneId,
-                idempotencyKey
+              const orderRef = auraDb.collection("Orders").doc();
+              const walletRef = auraDb.collection("Wallets").doc(auraFirebaseUser.uid);
+              const catalogRef = auraDb.collection("Catalog").doc(String(item.id));
+              await auraDb.runTransaction(async (tx) => {
+                const walletSnap = await tx.get(walletRef);
+                const catalogSnap = await tx.get(catalogRef);
+                if (!catalogSnap.exists) throw new Error("Catalog ကို Admin က Cloud သို့ Publish မလုပ်ရသေးပါ။");
+                const cloudCatalog = catalogSnap.data() || {};
+                const cloudPrice = cloudCatalog.packagePrices && Number(cloudCatalog.packagePrices[String(pkg.id)]);
+                if (!Number.isSafeInteger(cloudPrice) || cloudPrice !== amount) throw new Error("Package ဈေးနှုန်း မကိုက်ညီပါ။ Admin Catalog ကို ပြန် Publish လုပ်ပါ။");
+                const currentBalance = walletSnap.exists ? Number((walletSnap.data() || {}).balance) || 0 : 0;
+                if (currentBalance < cloudPrice) throw new Error("Wallet Balance မလုံလောက်ပါ။ Top-Up အရင်လုပ်ပါ။");
+                tx.set(walletRef, { balance: currentBalance - cloudPrice, lastOrderId: orderRef.id, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                tx.set(orderRef, {
+                  uid: auraFirebaseUser.uid,
+                  userEmail: (auraFirebaseUser.email || "").toLowerCase(),
+                  transactionID: orderRef.id,
+                  product: `${item.fullName || item.name} - ${pkg.label}`,
+                  gameId: String(item.id), category: item.category || "games",
+                  packageId: String(pkg.id), packageLabel: String(pkg.label || pkg.id),
+                  playerID: primaryId, serverID: zoneId,
+                  price: cloudPrice, paymentMethod: "WALLET", status: "Pending",
+                  isDemo: false, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
               });
               state.promoCode = "";
               state.promoDiscount = 0;
-              const orderId = result.data && result.data.orderId;
+              const orderId = orderRef.id;
               if (orderId && !state.orders.some((o) => o.id === orderId)) {
                 state.orders.push({
                   id: orderId, voucherCode: orderId, serviceId: String(item.id), serviceCategory: item.category || "games",
