@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'ak0061266@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function walletPath(uid) {
+      return /databases/$(database)/documents/Wallets/$(uid);
+    }
+    function topUpPath(id) {
+      return /databases/$(database)/documents/TopUpRequests/$(id);
+    }
+    function orderPath(id) {
+      return /databases/$(database)/documents/Orders/$(id);
+    }
+    function validCatalogPrice(gameId, packageId, price) {
+      return exists(/databases/$(database)/documents/Catalog/$(gameId))
+        && get(/databases/$(database)/documents/Catalog/$(gameId)).data.packagePrices[packageId] == price;
+    }
+    function validWalletTopUp(uid) {
+      return isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','lastTopUpId','updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasAll(['balance','lastTopUpId'])
+        && getAfter(topUpPath(request.resource.data.lastTopUpId)).data.uid == uid
+        && getAfter(topUpPath(request.resource.data.lastTopUpId)).data.status == 'APPROVED'
+        && request.resource.data.balance == resource.data.balance + getAfter(topUpPath(request.resource.data.lastTopUpId)).data.amount;
+    }
+    function validWalletPurchase(uid) {
+      return owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance','lastOrderId','updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasAll(['balance','lastOrderId'])
+        && getAfter(orderPath(request.resource.data.lastOrderId)).data.uid == uid
+        && getAfter(orderPath(request.resource.data.lastOrderId)).data.status == 'Pending'
+        && getAfter(orderPath(request.resource.data.lastOrderId)).data.price == resource.data.balance - request.resource.data.balance
+        && request.resource.data.balance >= 0;
+    }
+    function validTopUpApproval(requestId) {
+      let req = get(topUpPath(requestId)).data;
+      let walletExists = exists(walletPath(req.uid));
+      let oldBalance = walletExists ? get(walletPath(req.uid)).data.balance : 0;
+      return getAfter(walletPath(req.uid)).data.lastTopUpId == requestId
+        && getAfter(walletPath(req.uid)).data.balance == oldBalance + req.amount;
+    }
+
+    match /Wallets/{uid} {
+      allow read: if isAdmin() || owns(uid);
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['balance','lastTopUpId','updatedAt'])
+        && request.resource.data.balance is number
+        && request.resource.data.balance > 0
+        && getAfter(topUpPath(request.resource.data.lastTopUpId)).data.uid == uid
+        && getAfter(topUpPath(request.resource.data.lastTopUpId)).data.status == 'APPROVED'
+        && request.resource.data.balance == getAfter(topUpPath(request.resource.data.lastTopUpId)).data.amount;
+      allow update: if validWalletTopUp(uid) || validWalletPurchase(uid);
+      allow delete: if false;
+    }
+
+    match /TopUpRequests/{requestId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','userEmail','amount','method','payerPhone','receiptDataUrl','receiptFileName','status','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.userEmail == request.auth.token.email
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 1000
+        && request.resource.data.amount <= 1000000
+        && request.resource.data.method in ['KBZPay','WavePay']
+        && request.resource.data.payerPhone is string
+        && request.resource.data.payerPhone.size() >= 7
+        && request.resource.data.payerPhone.size() <= 24
+        && request.resource.data.receiptDataUrl is string
+        && request.resource.data.receiptDataUrl.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$')
+        && request.resource.data.receiptDataUrl.size() <= 420000
+        && request.resource.data.receiptFileName == 'receipt.png'
+        && request.resource.data.status == 'PENDING';
+      allow update: if isAdmin()
+        && resource.data.status == 'PENDING'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','reviewedBy','rejectReason'])
+        && request.resource.data.status in ['APPROVED','REJECTED']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && (request.resource.data.status == 'REJECTED' || validTopUpApproval(requestId));
+      allow delete: if false;
+    }
+
+    match /Orders/{orderId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','userEmail','transactionID','product','gameId','category','packageId','packageLabel','playerID','serverID','price','paymentMethod','status','isDemo','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.userEmail == request.auth.token.email
+        && request.resource.data.transactionID == orderId
+        && request.resource.data.product is string
+        && request.resource.data.gameId is string
+        && request.resource.data.packageId is string
+        && request.resource.data.playerID is string
+        && request.resource.data.playerID.size() > 0
+        && request.resource.data.serverID is string
+        && request.resource.data.price is int
+        && request.resource.data.price > 0
+        && request.resource.data.paymentMethod == 'WALLET'
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.isDemo == false
+        && validCatalogPrice(request.resource.data.gameId, request.resource.data.packageId, request.resource.data.price)
+        && exists(walletPath(request.auth.uid))
+        && getAfter(walletPath(request.auth.uid)).data.balance == get(walletPath(request.auth.uid)).data.balance - request.resource.data.price
+        && getAfter(walletPath(request.auth.uid)).data.lastOrderId == orderId;
+      allow update: if isAdmin()
+        && resource.data.status == 'Pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','verifiedAt','rejectReason'])
+        && request.resource.data.status in ['Completed','Rejected'];
+      allow delete: if false;
+    }
+
+    match /Catalog/{gameId} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name','category','packagePrices','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.packagePrices is map;
+      allow delete: if isAdmin();
+    }
+
+    match /StoreSettings/{settingId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
