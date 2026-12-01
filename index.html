@@ -339,60 +339,43 @@
 
     <!-- HEADER SECTION -->
     <header class="relative z-30 rounded-2xl border border-purple-500/25 bg-[#120926]/92 p-2.5 sm:p-3.5 backdrop-blur-md shadow-xl space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-purple-400/45 bg-gradient-to-br from-[#2b1254] to-[#120926] shadow-inner">
-            <svg class="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M3 17h18v2H3v-2zm0-9l4.5 3.5L12 6l4.5 5.5L21 8l-1.5 7.5h-15L3 8z" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <h1 class="truncate text-sm sm:text-base font-black tracking-wide text-white leading-tight">
-              AURA DIGITAL STORE
-            </h1>
-            <p id="headerSubtitle" data-i18n="headerSubtitle" class="truncate text-[10px] sm:text-[11px] font-medium text-purple-200/75 leading-tight">
-              MLBB နှင့် အခြား ဂိမ်း/App များ လျင်မြန်စွာ ဖြည့်သွင်းနိုင်သော ဝန်ဆောင်မှု...
-            </p>
-          </div>
-        </div>
-
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex min-w-0 items-center gap-2">
         <button id="auraMenuToggle" type="button" aria-expanded="false" aria-controls="auraHeaderMenu"
           class="aura-pill inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold text-white"
           aria-label="Open menu">
           <span aria-hidden="true">☰</span><span>Menu</span>
         </button>
-        <div class="hidden sm:flex items-center gap-1.5 shrink-0">
-          <span id="cloudStatusPill" class="inline-flex items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-bold text-purple-200">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-            <span id="cloudStatusText">aura-top-up-fd609</span>
-          </span>
+          <div class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-purple-400/45 bg-gradient-to-br from-[#2b1254] to-[#120926] shadow-inner">
+            <svg class="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17h18v2H3v-2zm0-9l4.5 3.5L12 6l4.5 5.5L21 8l-1.5 7.5h-15L3 8z" /></svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="truncate text-sm sm:text-base font-black tracking-wide text-white leading-tight">AURA DIGITAL STORE</h1>
+            <p id="headerSubtitle" data-i18n="headerSubtitle" class="truncate text-[10px] sm:text-[11px] font-medium text-purple-200/75 leading-tight">MLBB နှင့် အခြား ဂိမ်း/App များ လျင်မြန်စွာ ဖြည့်သွင်းနိုင်သော ဝန်ဆောင်မှု...</p>
+          </div>
         </div>
-      </div>
-
-      <!-- Merged Balance + Top Up | Compact Language Selector -->
-      <div class="flex items-center justify-between gap-1.5">
-        <button id="openTopUpModalBtn" type="button" class="aura-pill flex items-center justify-between gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] sm:text-[11px] font-bold text-white min-w-0">
-          <span class="flex items-center gap-1 min-w-0 truncate">
-            <span class="text-amber-400 shrink-0" aria-hidden="true">💰</span>
-            <span class="truncate">
-              <span data-i18n="currentBalanceLabel">လက်ရှိငွေ:</span>
-              <span id="headerBalanceAmount" class="text-emerald-400 font-extrabold">0</span>
-              <span class="text-emerald-300 text-[9px]">MMK</span>
-            </span>
+        <div class="flex shrink-0 flex-col items-end gap-1">
+        <button
+          id="openAccountModalBtn"
+          type="button"
+          class="aura-login-gradient inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-white"
+        >
+          <span id="headerAvatarContainer" class="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/25 ring-1 ring-white/50">
+            <img id="headerProfileImg" src="" alt="Profile" class="hidden h-full w-full object-cover" />
+            <svg id="headerDefaultUserIcon" class="h-3 w-3 text-sky-200" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
+            </svg>
           </span>
-          <span class="shrink-0 inline-flex items-center gap-0.5 rounded bg-purple-500/25 border border-purple-300/35 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-black text-sky-200">
-            <span>+</span>
-            <span data-i18n="topUpBtnLabel">Top Up</span>
-          </span>
+          <span id="headerAccountBtnText" data-i18n="loginBtnLabel">အကောင့်ဝင်ရန်</span>
+          <span id="headerAdminTag" class="hidden rounded bg-amber-400/25 border border-amber-300/40 px-1.5 py-0.5 text-[9px] font-black text-amber-200">ADMIN</span>
         </button>
-
-        <div class="relative z-40 justify-self-end" id="languageDropdownWrap">
+        <div class="relative z-40 w-full" id="languageDropdownWrap">
           <button
             id="languageDropdownBtn"
             type="button"
             aria-haspopup="listbox"
             aria-expanded="false"
-            class="aura-pill inline-flex w-auto min-w-[76px] items-center justify-between gap-1 rounded-lg px-2.5 py-1.5 text-[10px] sm:text-[11px] font-bold text-white focus:outline-none"
+            class="aura-pill inline-flex w-full min-w-[76px] items-center justify-between gap-1 rounded-lg px-2.5 py-1 text-[10px] sm:text-[11px] font-bold text-white focus:outline-none"
           >
             <span class="flex items-center gap-1.5 min-w-0">
               <span id="currentLangFlagIcon" class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full overflow-hidden"></span>
@@ -409,6 +392,18 @@
             class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto sm:w-40 z-50 mt-1 rounded-xl border border-purple-400/45 bg-[#180930]/98 p-1 shadow-2xl grid grid-cols-3 sm:grid-cols-1 gap-0.5 backdrop-blur-md"
           ></div>
         </div>
+        </div>
+        <div class="hidden sm:flex items-center gap-1.5 shrink-0">
+          <span id="cloudStatusPill" class="inline-flex items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-bold text-purple-200"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span><span id="cloudStatusText">aura-top-up-fd609</span></span>
+        </div>
+      </div>
+
+      <!-- Wallet Balance / Top Up -->
+      <div class="flex items-center justify-start gap-2">
+        <button id="openTopUpModalBtn" type="button" class="aura-pill flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg">
+          <span class="flex items-center gap-2 min-w-0"><span class="text-amber-400 shrink-0 text-base" aria-hidden="true">💰</span><span class="truncate"><span data-i18n="currentBalanceLabel">လက်ရှိငွေ:</span> <span id="headerBalanceAmount" class="text-emerald-300 text-sm sm:text-base font-black tabular-nums drop-shadow-[0_0_8px_rgba(52,211,153,0.35)]">0</span> <span class="text-emerald-300 text-[10px]">MMK</span></span></span>
+          <span class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-purple-500/25 border border-purple-300/35 px-2.5 py-1 text-[10px] sm:text-xs font-black text-sky-200"><span>+</span><span data-i18n="topUpBtnLabel">Top Up</span></span>
+        </button>
       </div>
 
       <!-- Menu: My Orders | Help | Admin -->
@@ -434,26 +429,10 @@
             <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
           </svg>
           <span data-i18n="adminLabel" class="truncate">Admin</span>
+          <span id="adminOrderAlertBadge" class="hidden inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-black text-white animate-pulse">0</span>
         </button>
       </div>
 
-      <!-- Account Login / Profile -->
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button
-          id="openAccountModalBtn"
-          type="button"
-          class="aura-login-gradient inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-white"
-        >
-          <span id="headerAvatarContainer" class="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/25 ring-1 ring-white/50">
-            <img id="headerProfileImg" src="" alt="Profile" class="hidden h-full w-full object-cover" />
-            <svg id="headerDefaultUserIcon" class="h-3 w-3 text-sky-200" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
-            </svg>
-          </span>
-          <span id="headerAccountBtnText" data-i18n="loginBtnLabel">အကောင့်ဝင်ရန်</span>
-          <span id="headerAdminTag" class="hidden rounded bg-amber-400/25 border border-amber-300/40 px-1.5 py-0.5 text-[9px] font-black text-amber-200">ADMIN</span>
-        </button>
-      </div>
     </header>
 
     <!-- BLINKING NOTICE & 6-LANGUAGE WELCOME / THANK-YOU MARQUEE -->
@@ -1041,6 +1020,8 @@
         const query = admin
           ? auraDb.collection("Orders")
           : auraDb.collection("Orders").where("uid", "==", auraFirebaseUser.uid);
+        let firstOrderSnapshot = true;
+        let knownOrderIds = new Set(state.orders.map((o) => String(o.id)));
         auraOrdersUnsubscribe = query.onSnapshot((snapshot) => {
           const cloudOrders = snapshot.docs.map((doc) => {
             const d = doc.data() || {};
@@ -1070,9 +1051,15 @@
           });
           // Keep only this signed-in user's local draft orders; never show another account's cache.
           const localOnly = state.orders.filter(o => !o.cloudOrder && o.uid === auraFirebaseUser.uid);
+          const incomingPending = cloudOrders.filter((o) => o.status === "PENDING" && !knownOrderIds.has(String(o.id)));
+          knownOrderIds = new Set(cloudOrders.map((o) => String(o.id)));
           state.orders = localOnly.concat(cloudOrders);
           saveState();
           renderAll();
+          if (!firstOrderSnapshot && admin && incomingPending.length) {
+            showToast(`🔔 Order အသစ် ${incomingPending.length} ခု ဝင်လာပါပြီ။ Admin Dashboard မှာ စစ်ဆေးပါ။`);
+          }
+          firstOrderSnapshot = false;
         }, (err) => {
           console.error("AURA Orders sync:", err);
           showToast("Orders Sync မအောင်မြင်ပါ။ Firestore Rules ကိုစစ်ဆေးပါ။");
@@ -1151,6 +1138,7 @@
         mm: {
           headerSubtitle: "MLBB နှင့် အခြား ဂိမ်း/App များ လျင်မြန်စွာ ဖြည့်သွင်းနိုင်သော ဝန်ဆောင်မှု...",
           currentBalanceLabel: "လက်ရှိငွေ:",
+          completedStatusLabel: "COMPLETED", rejectedStatusLabel: "REJECTED", pendingStatusLabel: "PENDING REVIEW", completedRejectedTabLabel: "ပြီးဆုံး / ပယ်ချ",
           topUpBtnLabel: "Top Up",
           combinedBalanceHistoryLabel: "လက်ရှိငွေ နှင့် ငွေဖြည့်မှတ်တမ်း",
           myOrdersLabel: "ကျွန်ုပ်၏ မှာယူမှု",
@@ -1195,6 +1183,7 @@
         en: {
           headerSubtitle: "Fast & trusted top-up service for MLBB, Games & Digital Apps...",
           currentBalanceLabel: "Balance:",
+          completedStatusLabel: "COMPLETED", rejectedStatusLabel: "REJECTED", pendingStatusLabel: "PENDING REVIEW", completedRejectedTabLabel: "Completed / Rejected",
           topUpBtnLabel: "Top Up",
           combinedBalanceHistoryLabel: "Balance & Top-Up History",
           myOrdersLabel: "My Orders",
@@ -1239,6 +1228,7 @@
         th: {
           headerSubtitle: "บริการเติมเกม MLBB และแอปพรีเมียมรวดเร็วทันใจตลอด 24 ชม...",
           currentBalanceLabel: "ยอดเงิน:",
+          completedStatusLabel: "เสร็จสมบูรณ์", rejectedStatusLabel: "ถูกปฏิเสธ", pendingStatusLabel: "รอตรวจสอบ", completedRejectedTabLabel: "เสร็จสิ้น / ถูกปฏิเสธ",
           topUpBtnLabel: "Top Up",
           combinedBalanceHistoryLabel: "ยอดเงินและประวัติเติมเงิน",
           myOrdersLabel: "คำสั่งซื้อของฉัน",
@@ -1271,6 +1261,7 @@
         zh: {
           headerSubtitle: "MLBB 与热门游戏/数字会员快速充值服务...",
           currentBalanceLabel: "余额:",
+          completedStatusLabel: "已完成", rejectedStatusLabel: "已拒绝", pendingStatusLabel: "待审核", completedRejectedTabLabel: "已完成 / 已拒绝",
           topUpBtnLabel: "Top Up",
           combinedBalanceHistoryLabel: "余额与充值记录",
           myOrdersLabel: "我的订单",
@@ -1303,6 +1294,7 @@
         ja: {
           headerSubtitle: "MLBB・人気ゲーム・デジタルアプリを24時間素早くチャージ...",
           currentBalanceLabel: "残高:",
+          completedStatusLabel: "完了", rejectedStatusLabel: "却下", pendingStatusLabel: "確認待ち", completedRejectedTabLabel: "完了 / 却下",
           topUpBtnLabel: "Top Up",
           combinedBalanceHistoryLabel: "残高＆チャージ履歴",
           myOrdersLabel: "注文履歴",
@@ -1335,6 +1327,7 @@
         ko: {
           headerSubtitle: "MLBB 및 인기 게임·디지털 앱 24시간 빠른 충전 서비스...",
           currentBalanceLabel: "잔액:",
+          completedStatusLabel: "완료", rejectedStatusLabel: "거절됨", pendingStatusLabel: "검토 대기", completedRejectedTabLabel: "완료 / 거절",
           topUpBtnLabel: "Top Up",
           combinedBalanceHistoryLabel: "잔액 및 충전 내역",
           myOrdersLabel: "내 주문",
@@ -1372,6 +1365,10 @@
           <polygon points="12 3 21 10 12 21 3 10 12 3" fill="${c}" fill-opacity="0.24"/>
           <path d="M3 10h18M8.5 3L6.5 10l5.5 11 5.5-11-2-7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>`;
+      }
+
+      function getWavePayIconSvg() {
+        return `<span class="inline-flex h-8 w-11 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-yellow-400 to-amber-600 text-white shadow-sm ring-1 ring-yellow-200/50" aria-label="WavePay"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12c2.5-5.5 5.5-5.5 8 0s5.5 5.5 8 0" stroke-linecap="round"/><path d="M4 16c2.5-5.5 5.5-5.5 8 0s5.5 5.5 8 0" stroke-linecap="round" opacity=".75"/></svg></span>`;
       }
 
       function getKpayIconSvg() {
@@ -2125,7 +2122,8 @@
 
       function getMethodBadgeSquare(pm) {
         const safePm = pm || DEFAULT_PAYMENT_METHODS[0];
-        if (safePm.isKpay) return getKpayIconSvg();
+        if (safePm.isKpay || safePm.id === "kpay") return getKpayIconSvg();
+        if (safePm.id === "wavepay") return getWavePayIconSvg();
         const txt = safePm.badgeText || (safePm.label || "PAY").slice(0, 4).toUpperCase();
         const bg = safePm.badgeBg || "#311859";
         return `
@@ -2363,6 +2361,13 @@
         const ordBadge = document.getElementById("headerOrderCountBadge");
         if (balEl) balEl.textContent = (Number(state.balance) || 0).toLocaleString("en-US");
         if (ordBadge) ordBadge.textContent = String(state.orders.length);
+        const adminAlert = document.getElementById("adminOrderAlertBadge");
+        const isOwnerAdmin = (auraFirebaseUser?.email || "").toLowerCase() === PRIMARY_ADMIN_EMAIL;
+        const pendingAdminCount = state.orders.filter((o) => o.status === "PENDING").length;
+        if (adminAlert) {
+          adminAlert.textContent = String(pendingAdminCount);
+          adminAlert.classList.toggle("hidden", !isOwnerAdmin || pendingAdminCount < 1);
+        }
 
         const maintBar = document.getElementById("maintenanceBanner");
         const maintTxt = document.getElementById("maintenanceBannerText");
@@ -3170,10 +3175,10 @@
                 .map((rec) => {
                   const badgeHtml =
                     rec.status === "COMPLETED"
-                      ? `<span class="rounded-md bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">Admin Approved</span>`
+                      ? `<span class="rounded-md bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">${t("completedStatusLabel")}</span>`
                       : rec.status === "REJECTED"
-                      ? `<span class="rounded-md bg-rose-500/20 border border-rose-400/35 px-2 py-0.5 text-[10px] font-extrabold text-rose-300">Admin Rejected</span>`
-                      : `<span class="rounded-md bg-amber-500/20 border border-amber-400/35 px-2 py-0.5 text-[10px] font-extrabold text-amber-300 animate-pulse">Pending Review</span>`;
+                      ? `<span class="rounded-md bg-rose-500/20 border border-rose-400/35 px-2 py-0.5 text-[10px] font-extrabold text-rose-300">${t("rejectedStatusLabel")}</span>`
+                      : `<span class="rounded-md bg-amber-500/20 border border-amber-400/35 px-2 py-0.5 text-[10px] font-extrabold text-amber-300 animate-pulse">${t("pendingStatusLabel")}</span>`;
 
                   return `
                     <div class="flex items-center justify-between gap-2 rounded-xl border border-purple-400/20 bg-[#0d051c] px-3 py-2.5 text-xs">
@@ -3538,7 +3543,7 @@ Date: ${ord.date}`;
               <span class="font-black text-white">${escapeHtml(ord.serviceName)} • ${escapeHtml(ord.packageLabel)}</span>
               <span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
                 ord.status === "COMPLETED" ? "bg-emerald-500/20 text-emerald-300" : ord.status === "REJECTED" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300"
-              }">${ord.status === "COMPLETED" ? "Admin Approved" : ord.status === "REJECTED" ? "Admin Rejected" : "Pending Review"}</span>
+              }">${ord.status === "COMPLETED" ? t("completedStatusLabel") : ord.status === "REJECTED" ? t("rejectedStatusLabel") : t("pendingStatusLabel")}</span>
             </div>
             <p class="text-[11px] text-purple-200/80">ID: <strong class="text-white">${escapeHtml(ord.primaryId)}</strong>${ord.zoneId ? ` • Server: <strong class="text-sky-300">${escapeHtml(ord.zoneId)}</strong>` : ""} • <strong class="text-amber-300">${formatMMK(ord.price)}</strong></p>
             <p class="text-[11px] text-sky-300 font-semibold">Ph No: ${escapeHtml(ord.payerPhone || "-")} • ${escapeHtml(ord.paymentLabel)}</p>
@@ -3580,7 +3585,7 @@ Date: ${ord.date}`;
                     : "text-purple-200/80 hover:text-white"
                 }"
               >
-                <span>⏳ Pending Review</span>
+                <span>⏳ ${t("pendingStatusLabel")}</span>
                 <span class="rounded-full bg-black/20 px-1.5 py-0.2 text-[10px] font-black">${pendingOrders.length}</span>
               </button>
               <button
@@ -3592,7 +3597,7 @@ Date: ${ord.date}`;
                     : "text-purple-200/80 hover:text-white"
                 }"
               >
-                <span>✓ Done / Rejected</span>
+                <span>✓ ${t("completedRejectedTabLabel")}</span>
                 <span class="rounded-full bg-black/20 px-1.5 py-0.2 text-[10px] font-black">${completedOrders.length}</span>
               </button>
             </div>
