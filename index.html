@@ -854,7 +854,15 @@
       let auraOrdersUnsubscribe = null;
 
       function applyAuraFirebaseUser(fbUser) {
+        const previousUid = auraFirebaseUser && auraFirebaseUser.uid;
+        const nextUid = fbUser && fbUser.uid;
         auraFirebaseUser = fbUser || null;
+
+        // Never carry one account's cached order list into another account.
+        if (!fbUser || (previousUid && nextUid && previousUid !== nextUid)) {
+          state.orders = [];
+        }
+
         if (fbUser) {
           state.user = {
             signedIn: true,
@@ -885,19 +893,10 @@
           if (!result || !result.user) return;
           const signedUser = result.user;
           applyAuraFirebaseUser(signedUser);
-          showToast("Google Login အောင်မြင်ပါပြီ။");
-          if (signedUser.email && !(signedUser.providerData || []).some(p => p.providerId === "password")) {
-            const shouldLink = window.confirm("ဒီ Google အကောင့်နဲ့ Email/Password Login ပါ အသုံးပြုနိုင်အောင် Password ချိတ်ဆက်မလား?");
-            if (shouldLink) {
-              const newPassword = window.prompt("Password အသစ်ထည့်ပါ (အနည်းဆုံး ၆ လုံး)။");
-              if (newPassword && newPassword.length >= 6) {
-                const credential = firebase.auth.EmailAuthProvider.credential(signedUser.email, newPassword);
-                await signedUser.linkWithCredential(credential);
-                showToast("Email/Password ကို Google အကောင့်နဲ့ ချိတ်ဆက်ပြီးပါပြီ။");
-              } else if (newPassword !== null) {
-                showToast("Password အနည်းဆုံး ၆ လုံး လိုအပ်ပါတယ်။");
-              }
-            }
+          if ((signedUser.email || "").toLowerCase() === PRIMARY_ADMIN_EMAIL) {
+            showToast("Admin Google Login အောင်မြင်ပါပြီ။");
+          } else {
+            showToast("Google Login အောင်မြင်ပါပြီ။ ဒီအကောင့်က Admin Account မဟုတ်ပါ။ " + PRIMARY_ADMIN_EMAIL + " ကိုရွေးပါ။");
           }
           openAccountProfileModal();
         } catch (err) {
@@ -971,7 +970,8 @@
               uid: d.uid || ""
             };
           });
-          const localOnly = state.orders.filter(o => !o.cloudOrder && o.uid !== auraFirebaseUser.uid);
+          // Keep only this signed-in user's local draft orders; never show another account's cache.
+          const localOnly = state.orders.filter(o => !o.cloudOrder && o.uid === auraFirebaseUser.uid);
           state.orders = localOnly.concat(cloudOrders);
           saveState();
           renderAll();
@@ -2953,11 +2953,35 @@
               return;
             }
             try {
+              // Keep Firebase sign-in across page reloads and explicitly request account selection.
+              await auraAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+              if (auraAuth.currentUser) await auraAuth.signOut();
               const provider = new firebase.auth.GoogleAuthProvider();
               provider.setCustomParameters({ prompt: "select_account" });
-              await auraAuth.signInWithRedirect(provider);
+              // Popup gives an immediate result on Android browsers; fall back to redirect
+              // only when the browser blocks or does not support the popup flow.
+              try {
+                const result = await auraAuth.signInWithPopup(provider);
+                if (result && result.user) {
+                  applyAuraFirebaseUser(result.user);
+                  if ((result.user.email || "").toLowerCase() === PRIMARY_ADMIN_EMAIL) {
+                    showToast("Admin Google Login အောင်မြင်ပါပြီ။");
+                  } else {
+                    showToast("ဒီ Google အကောင့်က Admin မဟုတ်ပါ။ Admin Account ကိုရွေးပါ။");
+                  }
+                  openAccountProfileModal();
+                }
+              } catch (popupErr) {
+                const fallbackCodes = ["auth/popup-blocked", "auth/popup-closed-by-user", "auth/operation-not-supported-in-this-environment"];
+                if (fallbackCodes.includes(popupErr.code)) {
+                  console.warn("AURA Google popup fallback to redirect:", popupErr);
+                  await auraAuth.signInWithRedirect(provider);
+                  return;
+                }
+                throw popupErr;
+              }
             } catch (err) {
-              console.error("AURA Google redirect start:", err);
+              console.error("AURA Google login:", err);
               showToast("Google Login မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error"));
             }
           });
