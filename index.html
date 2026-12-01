@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@700;800;900&family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script>
     window.AURA_CLOUD_CONFIG = {
@@ -16,7 +16,7 @@
       databaseURL: "https://aura-top-up-fd609-default-rtdb.firebaseio.com",
       storageBucket: "aura-top-up-fd609.firebasestorage.app",
       apiKey: "AIzaSyDkCgqgLy2GC_kNbReVdzUnyULYnNEYjkI",
-      primaryAdminEmail: "ak0061266@gmail.com"
+      primaryAdminEmail: "ak....@gmail.com"
     };
   </script>
 
@@ -321,6 +321,27 @@
         padding: 24px;
       }
     }
+
+    .aura-brand-main {
+      font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+      background: linear-gradient(180deg, #ffffff 0%, #f5d0fe 48%, #facc15 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(236, 72, 153, 0.35));
+    }
+
+    .aura-brand-sub {
+      font-family: 'Cinzel', 'Inter', serif;
+      letter-spacing: 0.16em;
+    }
+
+    .aura-emblem-ring {
+      background: radial-gradient(circle at 30% 25%, rgba(236, 72, 153, 0.35), rgba(88, 28, 135, 0.85) 62%, #130726 100%);
+      box-shadow:
+        0 0 0 2px rgba(250, 204, 21, 0.48),
+        0 0 22px rgba(168, 85, 247, 0.55),
+        inset 0 0 14px rgba(244, 114, 182, 0.45);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-purple-500 selection:text-white">
@@ -337,77 +358,120 @@
       <span id="maintenanceBannerText">⚠️ ဆိုင်စနစ် ခေတ္တပြုပြင်နေပါသည် • KBZPay 09651983254 သို့ ဆက်သွယ်နိုင်ပါသည်။</span>
     </div>
 
-    <!-- HEADER SECTION -->
-    <header class="relative z-30 rounded-2xl border border-purple-500/25 bg-[#120926]/92 p-2.5 sm:p-3.5 backdrop-blur-md shadow-xl space-y-2">
-      <div class="flex items-start justify-between gap-2">
-        <div class="flex min-w-0 items-center gap-2">
-        <button id="auraMenuToggle" type="button" aria-expanded="false" aria-controls="auraHeaderMenu"
-          class="aura-pill inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold text-white"
-          aria-label="Open menu">
-          <span aria-hidden="true">☰</span><span>Menu</span>
-        </button>
-          <div class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-purple-400/45 bg-gradient-to-br from-[#2b1254] to-[#120926] shadow-inner">
-            <svg class="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17h18v2H3v-2zm0-9l4.5 3.5L12 6l4.5 5.5L21 8l-1.5 7.5h-15L3 8z" /></svg>
-          </div>
-          <div class="min-w-0">
-            <h1 class="truncate text-sm sm:text-base font-black tracking-wide text-white leading-tight">AURA DIGITAL STORE</h1>
-            <p id="headerSubtitle" data-i18n="headerSubtitle" class="truncate text-[10px] sm:text-[11px] font-medium text-purple-200/75 leading-tight">MLBB နှင့် အခြား ဂိမ်း/App များ လျင်မြန်စွာ ဖြည့်သွင်းနိုင်သော ဝန်ဆောင်မှု...</p>
-          </div>
+    <!-- HEADER SECTION (SLEEK MINIMALIST) -->
+    <header class="relative z-30 rounded-2xl border border-amber-300/30 bg-gradient-to-r from-[#190b33]/95 via-[#261245]/95 to-[#16092b]/95 p-3 sm:p-4 backdrop-blur-md shadow-2xl space-y-2.5">
+      <div class="flex items-center justify-between gap-2.5">
+        <!-- Left: Glowing Circular 'A' Emblem Icon -->
+        <div class="aura-emblem-ring relative flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-full">
+          <svg viewBox="0 0 64 64" class="h-11 w-11 sm:h-12 sm:w-12" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="auraGoldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="50%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#f472b6"/>
+              </linearGradient>
+            </defs>
+            <circle cx="32" cy="32" r="27" stroke="url(#auraGoldGrad)" stroke-width="1.5" stroke-opacity="0.7"/>
+            <path d="M32 13L19 48h5.2l2.9-8.2h9.8L39.8 48H45L32 13zm-3.2 21.8L32 25.4l3.2 9.4h-6.4z" fill="url(#auraGoldGrad)"/>
+            <path d="M21 37c7-4.5 16-6.5 24-5" stroke="#fde047" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+            <path d="M46 18l1.2 2.8 2.8 1.2-2.8 1.2L46 26l-1.2-2.8L42 22l2.8-1.2L46 18z" fill="#fef08a"/>
+            <circle cx="18" cy="24" r="1.4" fill="#f9a8d4"/>
+            <circle cx="45" cy="42" r="1.3" fill="#fde047"/>
+          </svg>
         </div>
-        <div class="flex shrink-0 flex-col items-end gap-1">
-        <button
-          id="openAccountModalBtn"
-          type="button"
-          class="aura-login-gradient inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-white"
-        >
-          <span id="headerAvatarContainer" class="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/25 ring-1 ring-white/50">
-            <img id="headerProfileImg" src="" alt="Profile" class="hidden h-full w-full object-cover" />
-            <svg id="headerDefaultUserIcon" class="h-3 w-3 text-sky-200" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
-            </svg>
-          </span>
-          <span id="headerAccountBtnText" data-i18n="loginBtnLabel">အကောင့်ဝင်ရန်</span>
-          <span id="headerAdminTag" class="hidden rounded bg-amber-400/25 border border-amber-300/40 px-1.5 py-0.5 text-[9px] font-black text-amber-200">ADMIN</span>
-        </button>
-        <div class="relative z-40 w-full" id="languageDropdownWrap">
-          <button
-            id="languageDropdownBtn"
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded="false"
-            class="aura-pill inline-flex w-full min-w-[76px] items-center justify-between gap-1 rounded-lg px-2.5 py-1 text-[10px] sm:text-[11px] font-bold text-white focus:outline-none"
-          >
-            <span class="flex items-center gap-1.5 min-w-0">
-              <span id="currentLangFlagIcon" class="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full overflow-hidden"></span>
-              <span id="currentLangLabelText" class="truncate text-[10px] sm:text-[11px]">MM</span>
-            </span>
-            <svg class="h-3 w-3 shrink-0 text-purple-200" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-            </svg>
-          </button>
 
-          <div
-            id="languageDropdownMenu"
-            role="listbox"
-            class="hidden fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto sm:w-40 z-50 mt-1 rounded-xl border border-purple-400/45 bg-[#180930]/98 p-1 shadow-2xl grid grid-cols-3 sm:grid-cols-1 gap-0.5 backdrop-blur-md"
-          ></div>
+        <!-- Center: Stylized AURA DIGITAL STORE + Translated Subtitle -->
+        <div class="min-w-0 flex-1 text-center px-1">
+          <h1 class="leading-none">
+            <span class="aura-brand-main block text-xl sm:text-2xl md:text-3xl font-black tracking-wider">AURA</span>
+            <span class="aura-brand-sub mt-0.5 block text-[11px] sm:text-xs md:text-sm font-extrabold text-amber-100/95 truncate">DIGITAL STORE</span>
+          </h1>
+          <p id="headerSubtitle" data-i18n="headerSubtitle" class="mt-1 truncate text-[10px] sm:text-[11px] font-medium text-purple-200/80 leading-tight">
+            MLBB နှင့် အခြား ဂိမ်း/App များ လျင်မြန်စွာ ဖြည့်သွင်းနိုင်သော ဝန်ဆောင်မှု...
+          </p>
         </div>
-        </div>
-        <div class="hidden sm:flex items-center gap-1.5 shrink-0">
-          <span id="cloudStatusPill" class="inline-flex items-center gap-1.5 rounded-full border border-purple-400/35 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-bold text-purple-200"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span><span id="cloudStatusText">aura-top-up-fd609</span></span>
+
+        <!-- Right: Compact Menu/VIP Stack + Profile Avatar & Language Selector -->
+        <div class="flex shrink-0 items-center gap-1.5">
+          <div class="flex flex-col items-center gap-1">
+            <button
+              id="auraMenuToggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="auraHeaderMenu"
+              class="aura-pill inline-flex h-7 w-9 items-center justify-center rounded-lg border border-amber-300/30 text-xs font-extrabold text-white"
+              aria-label="Open menu"
+            >
+              <span aria-hidden="true" class="text-sm leading-none">☰</span>
+            </button>
+            <button
+              id="auraVipBadgeBtn"
+              type="button"
+              class="inline-flex h-6 w-9 items-center justify-center rounded-lg border border-amber-400/45 bg-amber-500/15 text-[9px] font-black tracking-wider text-amber-200 hover:bg-amber-500/25 transition"
+            >
+              VIP
+            </button>
+          </div>
+
+          <div class="flex flex-col items-center gap-1">
+            <button
+              id="openAccountModalBtn"
+              type="button"
+              aria-label="Account login"
+              title="Account login"
+              class="aura-login-gradient relative inline-flex h-9 w-9 items-center justify-center rounded-full p-1 text-[11px] font-extrabold text-white ring-2 ring-amber-300/45"
+            >
+              <span id="headerAvatarContainer" class="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white/20">
+                <img id="headerProfileImg" src="" alt="Profile" class="hidden h-full w-full object-cover" />
+                <svg id="headerDefaultUserIcon" class="h-4 w-4 text-sky-100" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
+                </svg>
+              </span>
+              <span id="headerAccountBtnText" class="hidden" aria-hidden="true">အကောင့်ဝင်ရန်</span>
+              <span id="headerAdminTag" class="hidden" aria-hidden="true">ADMIN</span>
+            </button>
+
+            <div class="relative z-40" id="languageDropdownWrap">
+              <button
+                id="languageDropdownBtn"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                class="aura-pill inline-flex h-6 min-w-[42px] items-center justify-center gap-1 rounded-full px-1.5 text-[9px] font-extrabold text-white focus:outline-none"
+              >
+                <span id="currentLangFlagIcon" class="flex h-3 w-3 shrink-0 items-center justify-center rounded-full overflow-hidden"></span>
+                <span id="currentLangLabelText" class="text-[9px]">MM</span>
+              </button>
+
+              <div
+                id="languageDropdownMenu"
+                role="listbox"
+                class="hidden fixed sm:absolute right-3 sm:right-0 sm:w-40 z-50 mt-1 rounded-xl border border-purple-400/45 bg-[#180930]/98 p-1 shadow-2xl grid grid-cols-3 sm:grid-cols-1 gap-0.5 backdrop-blur-md"
+              ></div>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- Wallet Balance / Top Up -->
       <div class="flex items-center justify-start gap-2">
         <button id="openTopUpModalBtn" type="button" class="aura-pill flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg">
-          <span class="flex items-center gap-2 min-w-0"><span class="text-amber-400 shrink-0 text-base" aria-hidden="true">💰</span><span class="truncate"><span data-i18n="currentBalanceLabel">လက်ရှိငွေ:</span> <span id="headerBalanceAmount" class="text-emerald-300 text-sm sm:text-base font-black tabular-nums drop-shadow-[0_0_8px_rgba(52,211,153,0.35)]">0</span> <span class="text-emerald-300 text-[10px]">MMK</span></span></span>
-          <span class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-purple-500/25 border border-purple-300/35 px-2.5 py-1 text-[10px] sm:text-xs font-black text-sky-200"><span>+</span><span data-i18n="topUpBtnLabel">Top Up</span></span>
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="text-amber-400 shrink-0 text-base" aria-hidden="true">💰</span>
+            <span class="truncate">
+              <span data-i18n="currentBalanceLabel">လက်ရှိငွေ:</span>
+              <span id="headerBalanceAmount" class="text-emerald-300 text-sm sm:text-base font-black tabular-nums drop-shadow-[0_0_8px_rgba(52,211,153,0.35)]">0</span>
+              <span class="text-emerald-300 text-[10px]">MMK</span>
+            </span>
+          </span>
+          <span class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-purple-500/25 border border-purple-300/35 px-2.5 py-1 text-[10px] sm:text-xs font-black text-sky-200">
+            <span>+</span><span data-i18n="topUpBtnLabel">Top Up</span>
+          </span>
         </button>
       </div>
 
       <!-- Menu: My Orders | Help | Admin -->
-      <div id="auraHeaderMenu" class="hidden grid grid-cols-3 gap-1.5 border-t border-purple-400/20 pt-2">
+      <div id="auraHeaderMenu" class="hidden grid grid-cols-4 gap-1.5 border-t border-purple-400/20 pt-2">
         <button id="openOrdersModalBtn" type="button" class="aura-pill flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] sm:text-[11px] font-bold text-white truncate">
           <svg class="h-3 w-3 shrink-0 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="4" y="3" width="16" height="18" rx="2" />
@@ -415,6 +479,11 @@
           </svg>
           <span data-i18n="myOrdersLabel" class="truncate">ကျွန်ုပ်၏ မှာယူမှု</span>
           <span id="headerOrderCountBadge" class="inline-flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-purple-500 px-1 text-[9px] font-extrabold text-white">0</span>
+        </button>
+
+        <button id="openAboutModalBtn" type="button" class="aura-pill flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] sm:text-[11px] font-bold text-amber-200 truncate">
+          <span aria-hidden="true">ℹ️</span>
+          <span class="truncate">About</span>
         </button>
 
         <button id="openSupportModalBtn" type="button" class="aura-pill flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[10px] sm:text-[11px] font-bold text-white truncate">
@@ -432,7 +501,6 @@
           <span id="adminOrderAlertBadge" class="hidden inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-black text-white animate-pulse">0</span>
         </button>
       </div>
-
     </header>
 
     <!-- BLINKING NOTICE & 6-LANGUAGE WELCOME / THANK-YOU MARQUEE -->
@@ -486,12 +554,10 @@
                   type="button"
                   class="aura-coda-cta-pill inline-flex items-center gap-1 px-2.5 py-0.5 text-[9px] sm:text-[10px] font-black cursor-pointer"
                 >
-                  <span>အခုပဲ ဝယ်ယူလိုက်ပါ!</span>
+                  <span data-i18n="buyNowCta">အခုပဲ ဝယ်ယူလိုက်ပါ!</span>
                   <span>→</span>
                 </button>
-                <span class="border border-white/20 bg-black/35 px-2 py-0.5 text-[9px] font-bold text-amber-200">
-                  Admin Review
-                </span>
+                <span data-i18n="adminReviewBadge" class="border border-white/20 bg-black/35 px-2 py-0.5 text-[9px] font-bold text-amber-200">Admin Review</span>
               </div>
             </div>
 
@@ -532,9 +598,7 @@
             <h3 data-i18n="selectGameAppHeading" class="text-sm sm:text-base font-black tracking-tight text-white leading-tight">
               ဂိမ်းနှင့် App ရွေးချယ်ရန်
             </h3>
-            <p class="text-[10px] font-medium text-purple-200/65">
-              12 Games • 10 Apps • Per-Game/App IDs
-            </p>
+            <p data-i18n="catalogSubMeta" class="text-[10px] font-medium text-purple-200/65">12 Games • 10 Apps • Per-Game/App IDs</p>
           </div>
         </div>
 
@@ -552,17 +616,17 @@
 
       <div class="grid grid-cols-3 gap-1.5 border border-purple-400/15 bg-[#120926]/90 p-1">
         <button type="button" data-cat-filter="all" class="cat-filter-btn flex items-center justify-center gap-1 border border-purple-400/30 bg-[#1e0d38] px-2 py-1.5 text-[11px] sm:text-xs font-bold text-purple-100">
-          <span>All</span>
+          <span data-i18n="tabAll">All</span>
           <span id="countAllBadge" class="bg-white/10 px-1 py-0.5 text-[9px] font-extrabold">22</span>
         </button>
 
         <button type="button" data-cat-filter="games" class="cat-filter-btn flex items-center justify-center gap-1 bg-gradient-to-r from-violet-600 to-purple-500 px-2 py-1.5 text-[11px] sm:text-xs font-bold text-white shadow">
-          <span>Games</span>
+          <span data-i18n="tabGames">Games</span>
           <span id="countGamesBadge" class="bg-white/20 px-1 py-0.5 text-[9px] font-extrabold">12</span>
         </button>
 
         <button type="button" data-cat-filter="apps" class="cat-filter-btn flex items-center justify-center gap-1 border border-purple-400/30 bg-[#1e0d38] px-2 py-1.5 text-[11px] sm:text-xs font-bold text-purple-100">
-          <span>Apps</span>
+          <span data-i18n="tabApps">Apps</span>
           <span id="countAppsBadge" class="bg-white/10 px-1 py-0.5 text-[9px] font-extrabold">10</span>
         </button>
       </div>
@@ -596,13 +660,11 @@
               <h3 id="selectedItemTitle" class="break-words text-xs sm:text-sm font-black text-white leading-snug">Mobile Legends: Bang Bang</h3>
               <span id="selectedItemTypeBadge" class="shrink-0 bg-purple-500/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-purple-200">GAME</span>
             </div>
-            <p id="selectedItemSubtitle" class="text-[10px] sm:text-[11px] text-purple-200/70 leading-tight">
-              Admin Payment Review • Tailored Account/ID Input
-            </p>
+            <p id="selectedItemSubtitle" data-i18n="checkoutSubtitle" class="text-[10px] sm:text-[11px] text-purple-200/70 leading-tight">Admin Payment Review • Tailored Account/ID Input</p>
           </div>
         </div>
         <button id="autoFillSavedIdsBtn" type="button" class="aura-pill shrink-0 rounded-lg px-2.5 py-1.5 text-[10px] sm:text-[11px] font-extrabold text-purple-100">
-          ⚡ Auto-Fill ID
+          <span data-i18n="autoFillBtn">⚡ Auto-Fill ID</span>
         </button>
       </div>
 
@@ -643,10 +705,10 @@
         <div id="accountLookupPanel" class="mt-2 rounded-xl border border-cyan-300/20 bg-cyan-400/5 p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-[11px] font-extrabold text-cyan-100">ACCOUNT / USERNAME CHECK</p>
+              <p data-i18n="accountCheckTitle" class="text-[11px] font-extrabold text-cyan-100">ACCOUNT / USERNAME CHECK</p>
               <p id="accountLookupGameName" class="text-[10px] text-purple-200/70">Selected Game / App</p>
             </div>
-            <button id="accountLookupCheckBtn" type="button" class="shrink-0 rounded-lg border border-cyan-300/30 bg-cyan-300/10 px-3 py-2 text-[10px] font-extrabold text-cyan-100">စစ်ဆေးမည်</button>
+            <button id="accountLookupCheckBtn" type="button" class="shrink-0 rounded-lg border border-cyan-300/30 bg-cyan-300/10 px-3 py-2 text-[10px] font-extrabold text-cyan-100" data-i18n="checkBtnLabel">စစ်ဆေးမည်</button>
           </div>
           <p id="accountLookupStatus" aria-live="polite" class="text-[10px] leading-relaxed text-purple-100/80">ID ထည့်ပြီး စစ်ဆေးမည်ကို နှိပ်ပါ။</p>
         </div>
@@ -735,14 +797,17 @@
             </span>
           </div>
           <div class="border border-dashed border-purple-400/40 bg-[#0d051c] p-3 space-y-2">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="orderReceiptFileInput" class="shrink-0 cursor-pointer rounded-xl bg-gradient-to-r from-violet-600 to-purple-500 px-3.5 py-2 text-xs font-extrabold text-white shadow hover:brightness-110 active:scale-95 transition">
+                📁 Choose File (.PNG)
+              </label>
               <input
                 id="orderReceiptFileInput"
                 type="file"
-                accept=".png,image/png"
-                class="aura-file-input block w-full text-xs text-purple-200/85 cursor-pointer"
+                accept="image/png,image/*"
+                class="sr-only"
               />
-              <span id="orderReceiptFileName" class="shrink-0 text-[11px] font-bold text-purple-300/75">No file chosen</span>
+              <span id="orderReceiptFileName" class="min-w-0 flex-1 truncate text-[11px] font-bold text-purple-300/75">No file chosen</span>
             </div>
             <div id="orderReceiptPreviewBox" class="hidden pt-2 border-t border-purple-400/15 flex items-center gap-3">
               <img id="orderReceiptPreviewImg" src="" alt="PNG Receipt Preview" class="h-24 w-auto border border-purple-400/35 object-contain bg-black/40" />
@@ -768,9 +833,9 @@
         </div>
 
         <div>
-          <span class="block text-xs font-bold text-purple-200/80">လက်ရှိ Wallet Balance</span>
+          <span data-i18n="currentWalletBalanceTitle" class="block text-xs font-bold text-purple-200/80">လက်ရှိ Wallet Balance</span>
           <span id="checkoutWalletBalance" class="mt-0.5 block text-sm font-black text-emerald-300">0 MMK</span>
-          <span class="mt-2 block text-xs font-bold text-purple-200/80">Wallet မှ ဖြတ်မည့်ငွေ</span>
+          <span data-i18n="walletDeductTitle" class="mt-2 block text-xs font-bold text-purple-200/80">Wallet မှ ဖြတ်မည့်ငွေ</span>
           <span id="checkoutTotalPrice" class="mt-0.5 block text-xl sm:text-2xl font-black text-amber-300">5,200 MMK</span>
         </div>
         <button
@@ -778,14 +843,14 @@
           type="button"
           class="aura-login-gradient w-full rounded-2xl px-6 py-3.5 text-sm font-black text-white"
         >
-          💜 <span>Wallet ဖြင့် ဝယ်ယူမည်</span>
+          💜 <span data-i18n="buyWithWalletBtn">Wallet ဖြင့် ဝယ်ယူမည်</span>
         </button>
       </div>
     </section>
 
     <!-- FOOTER -->
     <footer class="rounded-3xl border border-purple-500/20 bg-[#120926]/90 p-4 text-center text-xs text-purple-200/75 space-y-2">
-      <p class="font-bold text-white">AURA DIGITAL STORE • 24/7 Instant Top-Up Service</p>
+      <p class="font-bold text-white">AURA DIGITAL STORE • <span data-i18n="footerTagline">24/7 Instant Top-Up Service</span></p>
       <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
         <a
           href="https://www.facebook.com/share/1HNjBmYC6v/"
@@ -793,10 +858,13 @@
           rel="noopener noreferrer"
           class="inline-flex items-center gap-1.5 rounded-xl border border-blue-400/35 bg-blue-500/15 px-3 py-1.5 text-xs font-bold text-blue-200 hover:bg-blue-500/25 transition"
         >
-          <span>📘 Follow Us on Facebook</span>
+          <span data-i18n="followFbLabel">📘 Follow Us on Facebook</span>
         </a>
         <button id="footerSupportBtn" type="button" class="aura-pill rounded-xl px-3 py-1.5 text-xs font-bold text-purple-100">
-          💬 Help &amp; Support
+          <span data-i18n="footerSupportLabel">💬 Help &amp; Support</span>
+        </button>
+        <button id="footerShareBtn" type="button" class="aura-pill rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-200 hover:text-white transition">
+          <span>🔗 Share</span>
         </button>
       </div>
     </footer>
@@ -833,7 +901,7 @@
       "use strict";
 
       const CLOUD_CFG = window.AURA_CLOUD_CONFIG || {};
-      const PRIMARY_ADMIN_EMAIL = (CLOUD_CFG.primaryAdminEmail || "ak0061266@gmail.com").toLowerCase();
+      const PRIMARY_ADMIN_EMAIL = (CLOUD_CFG.primaryAdminEmail || "ak....@gmail.com").toLowerCase();
       const DEFAULT_KPAY_NAME = "Aung Kyaw Htay";
       const DEFAULT_KPAY_NUMBER = "09651983254";
       const STORAGE_KEY = "AURA_DIGITAL_STORE_V13";
@@ -881,6 +949,10 @@
               rejectReason: d.rejectReason || ""
             };
           });
+          state.approvedTopUpTotal = state.topUps
+            .filter((tu) => tu.status === "APPROVED")
+            .reduce((sum, tu) => sum + (Number(tu.amount) || 0), 0);
+          saveState();
           renderHeader();
           const modalTitle = document.getElementById("auraModalTitle")?.textContent || "";
           if (/Balance|Wallet/i.test(modalTitle)) openWalletTopUpModal(state.historyModalTab || "pending");
@@ -1136,6 +1208,8 @@
 
       const I18N = {
         mm: {
+          permissionDeniedText: 'ခွင့်ပြုချက် မရှိပါ။', topUpApprovedMessage: 'Top-Up ကို အတည်ပြုပြီး Wallet Balance တိုးပြီးပါပြီ။', topUpAlreadyReviewedMessage: 'ဒီ Top-Up ကို စစ်ဆေးပြီးသားပါ။',
+          approveFailedPrefix: 'Approve မအောင်မြင်ပါ: ', approveSuccessMessage: 'Order အတည်ပြုပြီးပါပြီ။',
           headerSubtitle: "MLBB နှင့် အခြား ဂိမ်း/App များ လျင်မြန်စွာ ဖြည့်သွင်းနိုင်သော ဝန်ဆောင်မှု...",
           currentBalanceLabel: "လက်ရှိငွေ:",
           completedStatusLabel: "COMPLETED", rejectedStatusLabel: "REJECTED", pendingStatusLabel: "PENDING REVIEW", completedRejectedTabLabel: "ပြီးဆုံး / ပယ်ချ",
@@ -1181,6 +1255,8 @@
           ]
         },
         en: {
+          permissionDeniedText: 'Permission denied.', topUpApprovedMessage: 'Top-Up approved and wallet balance updated.', topUpAlreadyReviewedMessage: 'This top-up was already reviewed.',
+          approveFailedPrefix: 'Approve failed: ', approveSuccessMessage: 'Order approved successfully.',
           headerSubtitle: "Fast & trusted top-up service for MLBB, Games & Digital Apps...",
           currentBalanceLabel: "Balance:",
           completedStatusLabel: "COMPLETED", rejectedStatusLabel: "REJECTED", pendingStatusLabel: "PENDING REVIEW", completedRejectedTabLabel: "Completed / Rejected",
@@ -1226,6 +1302,8 @@
           ]
         },
         th: {
+          permissionDeniedText: 'ไม่มีสิทธิ์ดำเนินการ', topUpApprovedMessage: 'อนุมัติการเติมเงินและอัปเดตยอด Wallet แล้ว', topUpAlreadyReviewedMessage: 'รายการเติมเงินนี้ได้รับการตรวจสอบแล้ว',
+          approveFailedPrefix: 'อนุมัติไม่สำเร็จ: ', approveSuccessMessage: 'อนุมัติคำสั่งซื้อแล้ว',
           headerSubtitle: "บริการเติมเกม MLBB และแอปพรีเมียมรวดเร็วทันใจตลอด 24 ชม...",
           currentBalanceLabel: "ยอดเงิน:",
           completedStatusLabel: "เสร็จสมบูรณ์", rejectedStatusLabel: "ถูกปฏิเสธ", pendingStatusLabel: "รอตรวจสอบ", completedRejectedTabLabel: "เสร็จสิ้น / ถูกปฏิเสธ",
@@ -1259,6 +1337,8 @@
           ]
         },
         zh: {
+          permissionDeniedText: '权限不足。', topUpApprovedMessage: '充值已批准，钱包余额已更新。', topUpAlreadyReviewedMessage: '此充值已审核过。',
+          approveFailedPrefix: '批准失败：', approveSuccessMessage: '订单已批准。',
           headerSubtitle: "MLBB 与热门游戏/数字会员快速充值服务...",
           currentBalanceLabel: "余额:",
           completedStatusLabel: "已完成", rejectedStatusLabel: "已拒绝", pendingStatusLabel: "待审核", completedRejectedTabLabel: "已完成 / 已拒绝",
@@ -1292,6 +1372,8 @@
           ]
         },
         ja: {
+          permissionDeniedText: '権限がありません。', topUpApprovedMessage: 'チャージを承認し、ウォレット残高を更新しました。', topUpAlreadyReviewedMessage: 'このチャージは確認済みです。',
+          approveFailedPrefix: '承認に失敗しました：', approveSuccessMessage: '注文を承認しました。',
           headerSubtitle: "MLBB・人気ゲーム・デジタルアプリを24時間素早くチャージ...",
           currentBalanceLabel: "残高:",
           completedStatusLabel: "完了", rejectedStatusLabel: "却下", pendingStatusLabel: "確認待ち", completedRejectedTabLabel: "完了 / 却下",
@@ -1325,6 +1407,8 @@
           ]
         },
         ko: {
+          permissionDeniedText: '권한이 거부되었습니다.', topUpApprovedMessage: '충전이 승인되었고 지갑 잔액이 업데이트되었습니다.', topUpAlreadyReviewedMessage: '이미 검토된 충전 요청입니다.',
+          approveFailedPrefix: '승인 실패: ', approveSuccessMessage: '주문이 승인되었습니다.',
           headerSubtitle: "MLBB 및 인기 게임·디지털 앱 24시간 빠른 충전 서비스...",
           currentBalanceLabel: "잔액:",
           completedStatusLabel: "완료", rejectedStatusLabel: "거절됨", pendingStatusLabel: "검토 대기", completedRejectedTabLabel: "완료 / 거절",
@@ -1905,6 +1989,150 @@
         { id: "visamaster", label: "Visa / Mastercard", badgeText: "VISA", badgeBg: "#5b21b6", isKpay: false }
       ];
 
+
+      const AURA_USED_RECEIPTS_KEY = "AURA_USED_RECEIPT_HASHES_V1";
+
+      function loadUsedReceiptHashes() {
+        try {
+          const raw = localStorage.getItem(AURA_USED_RECEIPTS_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveUsedReceiptHash(hashStr) {
+        if (!hashStr) return;
+        const list = loadUsedReceiptHashes();
+        if (!list.includes(hashStr)) {
+          list.push(hashStr);
+          try {
+            localStorage.setItem(AURA_USED_RECEIPTS_KEY, JSON.stringify(list.slice(-500)));
+          } catch (e) {}
+        }
+      }
+
+      async function computeReceiptFingerprint(file, dataUrl) {
+        const base64Part = String(dataUrl || "").split(",")[1] || "";
+        let digestHex = "";
+        try {
+          if (window.crypto && window.crypto.subtle && base64Part) {
+            const bytes = Uint8Array.from(atob(base64Part), (c) => c.charCodeAt(0));
+            const hashBuf = await window.crypto.subtle.digest("SHA-256", bytes);
+            digestHex = Array.from(new Uint8Array(hashBuf))
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("");
+          }
+        } catch (e) {}
+        if (!digestHex) {
+          let h = 2166136261;
+          const sample = base64Part.slice(0, 4000) + "|" + base64Part.length;
+          for (let i = 0; i < sample.length; i++) {
+            h ^= sample.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          digestHex = "fnv_" + (h >>> 0).toString(16) + "_" + base64Part.length;
+        }
+        return {
+          hash: digestHex,
+          size: file ? Number(file.size) || 0 : base64Part.length
+        };
+      }
+
+      function analyzeReceiptImageQuality(imgEl, canvas, file, dataUrl) {
+        const w = canvas.width || imgEl.naturalWidth || 0;
+        const h = canvas.height || imgEl.naturalHeight || 0;
+        if (w < 120 || h < 120) {
+          return { ok: false, reason: "ပြေစာပုံ အရွယ်အစား အလွန်သေးငယ်နေပါသည်။ ကြည်လင်သော ပြေစာပုံကို တင်ပါ။" };
+        }
+        const base64Len = String(dataUrl || "").length;
+        if (base64Len < 4500 || (file && file.size > 0 && file.size < 2500)) {
+          return { ok: false, reason: "ပြေစာပုံ ဖိုင်ဆိုဒ် အလွန်သေးနေသဖြင့် ပြေစာအစစ်အမှန် မဟုတ်နိုင်ပါ။" };
+        }
+        try {
+          const ctx = canvas.getContext("2d");
+          const data = ctx.getImageData(0, 0, w, h).data;
+          let sum = 0;
+          let sumSq = 0;
+          let nonWhiteOrDark = 0;
+          const totalPixels = w * h;
+          const step = Math.max(1, Math.floor(totalPixels / 25000));
+          let sampled = 0;
+          for (let i = 0; i < data.length; i += 4 * step) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            sum += lum;
+            sumSq += lum * lum;
+            if (lum > 18 && lum < 248) nonWhiteOrDark++;
+            sampled++;
+          }
+          if (sampled > 0) {
+            const mean = sum / sampled;
+            const variance = Math.max(0, sumSq / sampled - mean * mean);
+            const stdDev = Math.sqrt(variance);
+            if (stdDev < 12) {
+              return { ok: false, reason: "ပြေစာပုံတွင် စာသား/အချက်အလက် မပါဝင်ဘဲ အရောင်တစ်မျိုးတည်း ဖြစ်နေပါသည်။" };
+            }
+            const detailRatio = nonWhiteOrDark / sampled;
+            if (detailRatio < 0.04) {
+              return { ok: false, reason: "ပြေစာအချက်အလက် ရှင်းလင်းစွာ မပါဝင်ပါ။ ပြေစာအစစ်အမှန်ကို ထည့်ပါ။" };
+            }
+          }
+        } catch (e) {}
+        return { ok: true, reason: "" };
+      }
+
+      function isReceiptHashAlreadyUsed(hashStr, currentOrders, currentTopUps) {
+        if (!hashStr) return false;
+        if (loadUsedReceiptHashes().includes(hashStr)) return true;
+        const inOrders = (currentOrders || []).some((o) => o && o.receiptHash === hashStr);
+        if (inOrders) return true;
+        const inTopUps = (currentTopUps || []).some((t) => t && t.receiptHash === hashStr);
+        if (inTopUps) return true;
+        return false;
+      }
+
+      function validateMyanmarPhoneInput(phoneVal) {
+        const cleaned = String(phoneVal || "").replace(/[\s\-]/g, "");
+        if (!cleaned) {
+          return { valid: false, message: "ငွေလွှဲသူ ဖုန်းနံပါတ် ထည့်သွင်းပါ (ဥပမာ - 09651983254)။" };
+        }
+        const isValid = /^(09\d{7,9}|\+?959\d{7,9})$/.test(cleaned);
+        if (!isValid) {
+          return { valid: false, message: "ဖုန်းနံပါတ် မှားနေပါသည်။ 09xxxxxxxxx ပုံစံဖြင့် မှန်ကန်စွာ ထည့်ပါ။" };
+        }
+        return { valid: true, normalized: cleaned, message: "" };
+      }
+
+      function applyPhoneValidationStyle(inputEl, errEl, isInvalid, message) {
+        if (!inputEl) return;
+        if (isInvalid) {
+          inputEl.classList.remove("border-purple-400/30", "border-purple-400/35", "border-emerald-400/60");
+          inputEl.classList.add("border-rose-500", "bg-rose-950/35", "text-rose-100", "ring-2", "ring-rose-500/40");
+          if (errEl) {
+            errEl.textContent = message || "ဖုန်းနံပါတ် မှားနေပါသည်။";
+            errEl.classList.remove("hidden");
+          }
+        } else {
+          inputEl.classList.remove("border-rose-500", "bg-rose-950/35", "text-rose-100", "ring-2", "ring-rose-500/40");
+          inputEl.classList.add("border-purple-400/30");
+          if (errEl) {
+            errEl.textContent = "";
+            errEl.classList.add("hidden");
+          }
+        }
+      }
+
+      function getPaymentOptionIconHtml(methodKey) {
+        if (methodKey === "WavePay" || methodKey === "wavepay") {
+          return `<span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-600 text-slate-950 font-black text-xs shadow ring-1 ring-amber-200/70" aria-hidden="true">W</span>`;
+        }
+        return `<span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-800 text-white font-black text-xs shadow ring-1 ring-sky-200/60" aria-hidden="true">K</span>`;
+      }
+
       function clone(v) {
         try {
           return JSON.parse(JSON.stringify(v));
@@ -2394,6 +2622,8 @@
           }
         }
 
+        const accountBtn = document.getElementById("openAccountModalBtn");
+        if (accountBtn) { accountBtn.setAttribute("aria-label", t("loginBtnLabel")); accountBtn.setAttribute("title", t("loginBtnLabel")); }
         const btnText = document.getElementById("headerAccountBtnText");
         const adminTag = document.getElementById("headerAdminTag");
         const profileImg = document.getElementById("headerProfileImg");
@@ -3226,13 +3456,34 @@
 
             <div class="space-y-2">
               <label class="block font-bold text-purple-100">ငွေလွှဲနည်းလမ်း</label>
-              <select id="walletTopUpMethodSelect" class="w-full rounded-xl border border-purple-400/30 bg-[#0d051c] px-3 py-2 text-xs font-bold text-white focus:border-purple-400 focus:outline-none">
+              <div class="grid grid-cols-2 gap-2" id="walletTopUpMethodPicker">
+                <button type="button" data-topup-method="KBZPay" class="topup-method-choice flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition ${
+                  topUpMethod === "KBZPay"
+                    ? "border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400/35"
+                    : "border-purple-400/25 bg-[#0d051c] text-purple-200 hover:border-purple-400/50"
+                }">
+                  ${getPaymentOptionIconHtml("KBZPay")}
+                  <span class="truncate">KBZPay (KPay)</span>
+                </button>
+                <button type="button" data-topup-method="WavePay" class="topup-method-choice flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-extrabold transition ${
+                  topUpMethod === "WavePay"
+                    ? "border-amber-400 bg-amber-500/20 text-white ring-2 ring-amber-400/35"
+                    : "border-purple-400/25 bg-[#0d051c] text-purple-200 hover:border-purple-400/50"
+                }">
+                  ${getPaymentOptionIconHtml("WavePay")}
+                  <span class="truncate">WavePay</span>
+                </button>
+              </div>
+              <select id="walletTopUpMethodSelect" class="sr-only">
                 <option value="KBZPay" ${topUpMethod === "KBZPay" ? "selected" : ""}>KBZPay (KPay)</option>
                 <option value="WavePay" ${topUpMethod === "WavePay" ? "selected" : ""}>WavePay</option>
               </select>
               <div id="walletTopUpPayInfo" class="rounded-2xl border border-sky-400/35 bg-[#120d2c] p-3.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  <span id="walletTopUpMethodTitle" class="font-black text-sky-300">${topUpMethod === "WavePay" ? "WavePay" : "KBZPay (KPay)"}</span>
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span id="walletTopUpMethodIcon">${getPaymentOptionIconHtml(topUpMethod)}</span>
+                    <span id="walletTopUpMethodTitle" class="font-black text-sky-300 truncate">${topUpMethod === "WavePay" ? "WavePay" : "KBZPay (KPay)"}</span>
+                  </span>
                   <button id="modalCopyKpayBtn" type="button" class="rounded-lg bg-sky-500/20 border border-sky-400/40 px-2.5 py-1 text-[11px] font-bold text-sky-200">Copy Number</button>
                 </div>
                 <p id="walletTopUpAccountInfo" class="font-extrabold text-white">${activeTopUpNumber} • ${activeTopUpName}</p>
@@ -3249,10 +3500,23 @@
                 <button type="button" data-tu-amt="25000" class="tu-quick-btn rounded-xl border border-purple-400/30 bg-[#0d051c] py-2 text-[11px] font-bold text-white hover:border-purple-400">+25K</button>
               </div>
               <input id="walletTopUpAmtInput" type="number" min="1000" step="500" value="1000" class="w-full rounded-xl border border-purple-400/30 bg-[#0d051c] px-3 py-2 text-xs font-bold text-white focus:border-purple-400 focus:outline-none" />
-              <input id="walletTopUpPhoneInput" type="tel" placeholder="09xxxxxxxxx (ငွေလွှဲသူ ဖုန်းနံပါတ်)" class="w-full rounded-xl border border-purple-400/30 bg-[#0d051c] px-3 py-2 text-xs font-bold text-white focus:border-purple-400 focus:outline-none" />
-              <div>
-                <label class="mb-1 block text-[11px] font-bold text-purple-200">ငွေလွှဲပြေစာ (.PNG)</label>
-                <input id="walletTopUpSlipInput" type="file" accept=".png,image/png" class="aura-file-input block w-full rounded-xl border border-purple-400/25 bg-[#0d051c] px-2.5 py-1.5 text-[11px] text-purple-200" />
+              <div class="space-y-1">
+                <input id="walletTopUpPhoneInput" type="tel" placeholder="09xxxxxxxxx (ငွေလွှဲသူ ဖုန်းနံပါတ်)" class="w-full rounded-xl border border-purple-400/30 bg-[#0d051c] px-3 py-2 text-xs font-bold text-white focus:outline-none transition" />
+                <p id="walletTopUpPhoneError" class="hidden text-[11px] font-extrabold text-rose-400"></p>
+              </div>
+              <div class="space-y-1.5">
+                <label for="walletTopUpSlipInput" class="mb-1 block text-[11px] font-bold text-purple-200">ငွေလွှဲပြေစာ (.PNG • ထပ်ခါသုံးပြေစာနှင့် ပြေစာအတု ခွင့်မပြုပါ)</label>
+                <div class="flex items-center justify-between gap-2 rounded-xl border border-dashed border-purple-400/45 bg-[#0d051c] p-2.5">
+                  <label for="walletTopUpSlipInput" class="shrink-0 cursor-pointer rounded-xl bg-gradient-to-r from-violet-600 to-purple-500 px-3.5 py-2 text-xs font-extrabold text-white shadow hover:brightness-110 active:scale-95 transition">
+                    📁 Choose File (.PNG)
+                  </label>
+                  <span id="walletTopUpSlipFileName" class="min-w-0 flex-1 truncate text-[11px] font-semibold text-purple-200/75">No file chosen</span>
+                  <input id="walletTopUpSlipInput" type="file" accept="image/png,.png" class="sr-only" />
+                </div>
+                <p id="walletTopUpSlipError" class="hidden text-[11px] font-extrabold text-rose-400"></p>
+                <div id="walletTopUpSlipPreviewWrap" class="hidden pt-1">
+                  <img id="walletTopUpSlipPreviewImg" src="" alt="Receipt Preview" class="max-h-28 rounded-xl border border-emerald-400/40 object-contain bg-black/40" />
+                </div>
               </div>
               <button id="submitWalletTopUpBtn" type="button" class="aura-login-gradient w-full rounded-xl py-2.5 text-xs font-black text-white">
                 ငွေဖြည့်တောင်းဆိုမည် (Submit Top-Up)
@@ -3308,20 +3572,111 @@
         });
 
         let slipData = "";
+        let slipHash = "";
         const slipInput = document.getElementById("walletTopUpSlipInput");
+        const slipFileNameEl = document.getElementById("walletTopUpSlipFileName");
+        const slipErrorEl = document.getElementById("walletTopUpSlipError");
+        const slipPreviewWrap = document.getElementById("walletTopUpSlipPreviewWrap");
+        const slipPreviewImg = document.getElementById("walletTopUpSlipPreviewImg");
+        const topUpPhoneInput = document.getElementById("walletTopUpPhoneInput");
+        const topUpPhoneErrorEl = document.getElementById("walletTopUpPhoneError");
+
+        const setSlipError = (msg) => {
+          slipData = "";
+          slipHash = "";
+          if (slipPreviewImg && slipPreviewWrap) {
+            slipPreviewImg.src = "";
+            slipPreviewWrap.classList.add("hidden");
+          }
+          if (slipFileNameEl) {
+            slipFileNameEl.textContent = "No file chosen";
+            slipFileNameEl.className = "min-w-0 flex-1 truncate text-[11px] font-semibold text-rose-300";
+          }
+          if (slipErrorEl) {
+            slipErrorEl.textContent = msg;
+            slipErrorEl.classList.remove("hidden");
+          }
+          showToast(msg);
+        };
+
+        const clearSlipError = () => {
+          if (slipErrorEl) {
+            slipErrorEl.textContent = "";
+            slipErrorEl.classList.add("hidden");
+          }
+        };
+
+        if (topUpPhoneInput) {
+          topUpPhoneInput.addEventListener("input", () => {
+            const val = topUpPhoneInput.value || "";
+            if (!val.trim()) {
+              applyPhoneValidationStyle(topUpPhoneInput, topUpPhoneErrorEl, false, "");
+              return;
+            }
+            const res = validateMyanmarPhoneInput(val);
+            applyPhoneValidationStyle(topUpPhoneInput, topUpPhoneErrorEl, !res.valid, res.message);
+          });
+        }
+
         if (slipInput) {
           slipInput.addEventListener("change", (e) => {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
             const isPng = f.type === "image/png" || /\.png$/i.test(f.name);
             if (!isPng) {
-              showToast("ကျေးဇူးပြု၍ .PNG ပြေစာပုံကိုသာ ရွေးချယ်ပါ။");
               e.target.value = "";
+              setSlipError("ပြေစာအတု / ခွင့်မပြုသော ဖိုင်ဖြစ်ပါသည်။ .PNG ပြေစာပုံကိုသာ ရွေးချယ်ပါ။");
               return;
             }
             const reader = new FileReader();
             reader.onload = () => {
-              slipData = String(reader.result || "");
+              const rawDataUrl = String(reader.result || "");
+              const img = new Image();
+              img.onload = async () => {
+                const maxDim = 900;
+                let w = img.width || 600;
+                let h = img.height || 600;
+                if (w > maxDim || h > maxDim) {
+                  const scale = maxDim / Math.max(w, h);
+                  w = Math.round(w * scale);
+                  h = Math.round(h * scale);
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, w, h);
+                const normalizedPng = canvas.toDataURL("image/png", 0.85);
+                const quality = analyzeReceiptImageQuality(img, canvas, f, normalizedPng);
+                if (!quality.ok) {
+                  e.target.value = "";
+                  setSlipError(quality.reason);
+                  return;
+                }
+                const fp = await computeReceiptFingerprint(f, normalizedPng);
+                if (isReceiptHashAlreadyUsed(fp.hash, state.orders, state.topUps)) {
+                  e.target.value = "";
+                  setSlipError("ဒီပြေစာကို အရင်က အသုံးပြုပြီးသား ဖြစ်ပါသည်။ ထပ်ခါတင်၍ မရပါ။");
+                  return;
+                }
+                slipData = normalizedPng;
+                slipHash = fp.hash;
+                clearSlipError();
+                if (slipFileNameEl) {
+                  slipFileNameEl.textContent = "✓ " + f.name;
+                  slipFileNameEl.className = "min-w-0 flex-1 truncate text-[11px] font-extrabold text-emerald-300";
+                }
+                if (slipPreviewImg && slipPreviewWrap) {
+                  slipPreviewImg.src = slipData;
+                  slipPreviewWrap.classList.remove("hidden");
+                }
+                showToast("ပြေစာ စစ်ဆေးမှု အောင်မြင်ပါသည်။");
+              };
+              img.onerror = () => {
+                e.target.value = "";
+                setSlipError("ပြေစာပုံဖိုင် ပျက်နေသည် သို့မဟုတ် ပြေစာအတု ဖြစ်နိုင်ပါသည်။");
+              };
+              img.src = rawDataUrl;
             };
             reader.readAsDataURL(f);
           });
@@ -3338,12 +3693,31 @@
           const account = getSelectedTopUpAccount();
           state.topUpPaymentMethod = account.selected;
           const title = document.getElementById("walletTopUpMethodTitle");
+          const iconWrap = document.getElementById("walletTopUpMethodIcon");
           const info = document.getElementById("walletTopUpAccountInfo");
           const copy = document.getElementById("modalCopyKpayBtn");
           if (title) title.textContent = account.selected === "WavePay" ? "WavePay" : "KBZPay (KPay)";
+          if (iconWrap) iconWrap.innerHTML = getPaymentOptionIconHtml(account.selected);
           if (info) info.textContent = `${account.number || "Admin မှ နံပါတ်မထည့်ရသေးပါ"} • ${account.name || "Admin မှ အမည်မထည့်ရသေးပါ"}`;
           if (copy) copy.disabled = !account.number;
+          document.querySelectorAll(".topup-method-choice").forEach((b) => {
+            const isChosen = b.getAttribute("data-topup-method") === account.selected;
+            b.classList.toggle("border-sky-400", isChosen && account.selected === "KBZPay");
+            b.classList.toggle("bg-sky-500/20", isChosen && account.selected === "KBZPay");
+            b.classList.toggle("ring-2", isChosen);
+            b.classList.toggle("ring-sky-400/35", isChosen && account.selected === "KBZPay");
+            b.classList.toggle("border-amber-400", isChosen && account.selected === "WavePay");
+            b.classList.toggle("bg-amber-500/20", isChosen && account.selected === "WavePay");
+            b.classList.toggle("ring-amber-400/35", isChosen && account.selected === "WavePay");
+          });
         };
+        document.querySelectorAll(".topup-method-choice").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const chosen = btn.getAttribute("data-topup-method") || "KBZPay";
+            if (topUpMethodSelect) topUpMethodSelect.value = chosen;
+            updateTopUpPaymentInfo();
+          });
+        });
         if (topUpMethodSelect) topUpMethodSelect.addEventListener("change", updateTopUpPaymentInfo);
         updateTopUpPaymentInfo();
         const copyBtn = document.getElementById("modalCopyKpayBtn");
@@ -3366,7 +3740,9 @@
         if (submitTuBtn) {
           submitTuBtn.addEventListener("click", async () => {
             const amt = Number(document.getElementById("walletTopUpAmtInput").value || 0);
-            const phone = (document.getElementById("walletTopUpPhoneInput").value || "").trim();
+            const phoneInpEl = document.getElementById("walletTopUpPhoneInput");
+            const phoneErrEl = document.getElementById("walletTopUpPhoneError");
+            const phone = (phoneInpEl ? phoneInpEl.value : "").trim();
             if (!auraFirebaseUser || !auraDb) {
               showToast("Wallet ငွေဖြည့်ရန် Google Account ဝင်ထားရန် လိုအပ်ပါသည်။");
               return;
@@ -3375,16 +3751,27 @@
               showToast("အနည်းဆုံး 1,000 MMK မှ အများဆုံး 1,000,000 MMK အတွင်း ထည့်ပါ။");
               return;
             }
-            if (!/^[0-9+\-\s]{7,24}$/.test(phone)) {
-              showToast("ငွေလွှဲသူ ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ။");
+            const phoneCheck = validateMyanmarPhoneInput(phone);
+            if (!phoneCheck.valid) {
+              applyPhoneValidationStyle(phoneInpEl, phoneErrEl, true, phoneCheck.message);
+              showToast(phoneCheck.message);
               return;
             }
+            applyPhoneValidationStyle(phoneInpEl, phoneErrEl, false, "");
             if (!slipData || !String(slipData).startsWith("data:image/png;base64,")) {
-              showToast("ကျေးဇူးပြု၍ PNG ငွေလွှဲပြေစာ တင်ပေးပါ။");
+              setSlipError("ကျေးဇူးပြု၍ .PNG ငွေလွှဲပြေစာ တင်ပေးပါ။");
+              return;
+            }
+            if (!slipHash) {
+              const fpNow = await computeReceiptFingerprint(null, slipData);
+              slipHash = fpNow.hash;
+            }
+            if (isReceiptHashAlreadyUsed(slipHash, state.orders, state.topUps)) {
+              setSlipError("ဒီပြေစာကို အရင်က အသုံးပြုပြီးသား ဖြစ်ပါသည်။ ထပ်ခါတင်၍ မရပါ။");
               return;
             }
             if (slipData.length > 420000) {
-              showToast("PNG ပြေစာသည် 300KB အောက် ဖြစ်ရပါမည်။ ပုံကိုချုံ့ပြီး ပြန်တင်ပါ။");
+              setSlipError("PNG ပြေစာသည် 300KB အောက် ဖြစ်ရပါမည်။ ပုံကိုချုံ့ပြီး ပြန်တင်ပါ။");
               return;
             }
             submitTuBtn.disabled = true;
@@ -3401,12 +3788,14 @@
                 userEmail: (auraFirebaseUser.email || "").toLowerCase(),
                 amount: amt,
                 method: selectedMethod,
-                payerPhone: phone,
+                payerPhone: phoneCheck.normalized,
                 receiptDataUrl: slipData,
+                receiptHash: slipHash,
                 receiptFileName: "receipt.png",
                 status: "PENDING",
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
               });
+              saveUsedReceiptHash(slipHash);
               state.totalTopUpSubmitted += amt;
               saveState();
               openWalletTopUpModal("pending");
@@ -3796,14 +4185,18 @@ Date: ${ord.date}`;
                                 ? `<button type="button" data-slip-ord="${escapeHtml(ord.id)}" class="adm-view-slip text-[11px] font-extrabold text-sky-300 underline">🖼️ PNG ပြေစာပုံ ကြည့်ရန် (${escapeHtml(ord.receiptFileName || "receipt.png")})</button>`
                                 : ""
                             }
-                            <div class="flex flex-wrap gap-1.5 pt-1">
-                              <button type="button" data-adm-approve="${escapeHtml(ord.id)}" class="adm-approve-ord rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500">
-                                ✓ Confirm Now
-                              </button>
-                              <button type="button" data-adm-reject="${escapeHtml(ord.id)}" class="adm-reject-ord rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-500">
-                                ✕ Reject Now
-                              </button>
-                            </div>
+                            ${
+                              ord.status === "PENDING"
+                                ? `<div class="flex flex-wrap gap-1.5 pt-1">
+                                    <button type="button" data-adm-approve="${escapeHtml(ord.id)}" class="adm-approve-ord rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500">
+                                      ✓ Confirm Now
+                                    </button>
+                                    <button type="button" data-adm-reject="${escapeHtml(ord.id)}" class="adm-reject-ord rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-500">
+                                      ✕ Reject Now
+                                    </button>
+                                  </div>`
+                                : `<p class="text-[10px] font-bold text-purple-300/70 pt-0.5">Processed (${escapeHtml(ord.status)})</p>`
+                            }
                           </div>
                         `
                         )
@@ -3982,20 +4375,38 @@ Date: ${ord.date}`;
           btn.addEventListener("click", async () => {
             const ord = state.orders.find((x) => x.id === btn.getAttribute("data-adm-approve"));
             if (!ord) return;
+            if (ord.status === "COMPLETED") {
+              showToast("ဒီ Order ကို Approve လုပ်ပြီးသား ဖြစ်ပါသည်။");
+              return;
+            }
+            if (ord.status === "REJECTED") {
+              showToast("Reject လုပ်ပြီးသား Order ကို ထပ်မံ Approve မလုပ်နိုင်ပါ။");
+              return;
+            }
+            btn.disabled = true;
             try {
               if (ord.cloudOrder) {
                 if (!auraDb || !auraFirebaseUser || (auraFirebaseUser.email || "").toLowerCase() !== PRIMARY_ADMIN_EMAIL) throw new Error("Owner Admin အကောင့်ဖြင့် ဝင်ပါ။");
-                await auraDb.collection("Orders").doc(ord.id).update({ status: "Completed", verifiedAt: firebase.firestore.FieldValue.serverTimestamp(), rejectReason: "" });
+                await auraDb.runTransaction(async (tx) => {
+                  const orderRef = auraDb.collection("Orders").doc(ord.id);
+                  const snap = await tx.get(orderRef);
+                  if (!snap.exists) throw new Error("Order မတွေ့ပါ။");
+                  const currentSt = String((snap.data() || {}).status || "Pending").toUpperCase();
+                  if (currentSt === "COMPLETED") throw new Error("ဒီ Order ကို Approve လုပ်ပြီးသား ဖြစ်ပါသည်။");
+                  if (currentSt === "REJECTED" || currentSt === "CANCELLED") throw new Error("Reject လုပ်ပြီးသား Order ကို Approve မလုပ်နိုင်ပါ။");
+                  tx.update(orderRef, { status: "Completed", verifiedAt: firebase.firestore.FieldValue.serverTimestamp(), rejectReason: "" });
+                });
               }
               ord.status = "COMPLETED";
               ord.rejectReason = "";
               ord.verifiedAt = new Date().toLocaleString();
               saveState();
+              renderHeader();
               openAdminDashboardModal();
-              showToast(`Order ${ord.voucherCode} COMPLETED.`);
+              showToast(t("approveSuccessMessage") + " (" + ord.voucherCode + ")");
             } catch (err) {
               console.error("AURA approve order:", err);
-              showToast("Approve မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error"));
+              showToast(t("approveFailedPrefix") + (err.code === "permission-denied" ? t("permissionDeniedText") : (err.message || err.code || "Unknown error")));
             }
           });
         });
@@ -4004,15 +4415,33 @@ Date: ${ord.date}`;
           btn.addEventListener("click", async () => {
             const ord = state.orders.find((x) => x.id === btn.getAttribute("data-adm-reject"));
             if (!ord) return;
+            if (ord.status === "REJECTED") {
+              showToast("ဒီ Order ကို Reject လုပ်ပြီးသား ဖြစ်ပါသည်။");
+              return;
+            }
+            if (ord.status === "COMPLETED") {
+              showToast("Completed ဖြစ်ပြီးသား Order ကို Reject မလုပ်နိုင်ပါ။");
+              return;
+            }
+            btn.disabled = true;
             try {
               if (ord.cloudOrder) {
                 if (!auraDb || !auraFirebaseUser || (auraFirebaseUser.email || "").toLowerCase() !== PRIMARY_ADMIN_EMAIL) throw new Error("Owner Admin အကောင့်ဖြင့် ဝင်ပါ။");
-                await auraDb.collection("Orders").doc(ord.id).update({ status: "Rejected", rejectReason: "Rejected by Admin.", verifiedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                await auraDb.runTransaction(async (tx) => {
+                  const orderRef = auraDb.collection("Orders").doc(ord.id);
+                  const snap = await tx.get(orderRef);
+                  if (!snap.exists) throw new Error("Order မတွေ့ပါ။");
+                  const currentSt = String((snap.data() || {}).status || "Pending").toUpperCase();
+                  if (currentSt === "REJECTED" || currentSt === "CANCELLED") throw new Error("ဒီ Order ကို Reject လုပ်ပြီးသား ဖြစ်ပါသည်။");
+                  if (currentSt === "COMPLETED") throw new Error("Completed ဖြစ်ပြီးသား Order ကို Reject မလုပ်နိုင်ပါ။");
+                  tx.update(orderRef, { status: "Rejected", rejectReason: "Rejected by Admin.", verifiedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                });
               }
               ord.status = "REJECTED";
               ord.rejectReason = "Rejected by Admin.";
               ord.verifiedAt = new Date().toLocaleString();
               saveState();
+              renderHeader();
               openAdminDashboardModal();
               showToast(`Order ${ord.voucherCode} REJECTED.`);
             } catch (err) {
@@ -4060,11 +4489,11 @@ Date: ${ord.date}`;
                 tx.set(walletRef, { balance: oldBalance + Number(requestData.amount), lastTopUpId: requestId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
                 tx.update(requestRef, { status: "APPROVED", reviewedAt: firebase.firestore.FieldValue.serverTimestamp(), reviewedBy: auraFirebaseUser.uid });
               });
-              showToast(alreadyReviewed ? "ဒီ Top-Up ကို စစ်ဆေးပြီးသားပါ။" : "Approved — Wallet Balance တိုးပြီးပါပြီ။");
+              showToast(alreadyReviewed ? t("topUpAlreadyReviewedMessage") : t("topUpApprovedMessage"));
               openAdminDashboardModal();
             } catch (err) {
               console.error("AURA approve top-up:", err);
-              showToast("Approve မအောင်မြင်ပါ: " + (err.message || err.code || "Unknown error"));
+              showToast(t("approveFailedPrefix") + (err.code === "permission-denied" ? t("permissionDeniedText") : (err.message || err.code || "Unknown error")));
             } finally { btn.disabled = false; }
           });
         });
@@ -4219,6 +4648,64 @@ Date: ${ord.date}`;
         }
       }
 
+      function openAboutModal() {
+        const kpay = getKpayMethod();
+        const kpayNum = (kpay && kpay.accountNumber) || DEFAULT_KPAY_NUMBER;
+        const kpayName = (kpay && kpay.accountName) || DEFAULT_KPAY_NAME;
+        openModal(
+          "About • AURA DIGITAL STORE",
+          `
+          <div class="space-y-3 text-xs">
+            <div class="rounded-2xl border border-purple-400/30 bg-[#0d051c] p-3.5 space-y-2">
+              <p class="text-sm font-black text-white">AURA DIGITAL STORE</p>
+              <p class="text-purple-200/80 leading-relaxed">
+                MLBB, PUBG Mobile, Free Fire, Genshin Impact အစရှိသော ဂိမ်းများနှင့် Telegram, YouTube, Netflix, ChatGPT Plus အစရှိသော Digital App များကို ၂၄ နာရီ ဝန်ဆောင်မှုပေးနေသော ဆိုင်ဖြစ်ပါသည်။
+              </p>
+              <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                <div class="rounded-xl border border-purple-400/20 bg-[#16092d] p-2">
+                  <span class="block text-purple-300/70 text-[10px]">Catalog</span>
+                  <span class="font-bold text-white">12 Games • 10 Apps</span>
+                </div>
+                <div class="rounded-xl border border-purple-400/20 bg-[#16092d] p-2">
+                  <span class="block text-purple-300/70 text-[10px]">Owner / Admin</span>
+                  <span class="font-bold text-amber-300">${PRIMARY_ADMIN_EMAIL}</span>
+                </div>
+              </div>
+              <p class="text-[11px] text-sky-300 font-semibold pt-1">
+                KBZPay (KPay): ${kpayNum} (${kpayName})
+              </p>
+            </div>
+            <button id="aboutShareNowBtn" type="button" class="aura-login-gradient w-full rounded-xl py-2.5 text-xs font-extrabold text-white">
+              🔗 Share AURA DIGITAL STORE
+            </button>
+          </div>
+          `
+        );
+        const shareNowBtn = document.getElementById("aboutShareNowBtn");
+        if (shareNowBtn) shareNowBtn.addEventListener("click", shareStoreLink);
+      }
+
+      async function shareStoreLink() {
+        const shareUrl = window.location.href && window.location.href.startsWith("http")
+          ? window.location.href
+          : "https://aura-top-up-fd609.web.app";
+        const shareData = {
+          title: "AURA DIGITAL STORE",
+          text: "AURA DIGITAL STORE - ဂိမ်းနှင့် App များ လျင်မြန်စွာ ဖြည့်သွင်းနိုင်သော ဝန်ဆောင်မှု",
+          url: shareUrl
+        };
+        if (navigator.share) {
+          try {
+            await navigator.share(shareData);
+            showToast("Link share လုပ်ပြီးပါပြီ။");
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        copyTextToClipboard(shareUrl, "Store link copied: " + shareUrl);
+      }
+
       function openHelpSupportModal() {
         const kpay = getKpayMethod();
         const kpayName = (kpay && kpay.accountName) || DEFAULT_KPAY_NAME;
@@ -4348,11 +4835,17 @@ Date: ${ord.date}`;
         const ordersBtn = document.getElementById("openOrdersModalBtn");
         if (ordersBtn) ordersBtn.addEventListener("click", () => openOrdersVoucherModal());
 
+        const aboutBtn = document.getElementById("openAboutModalBtn");
+        if (aboutBtn) aboutBtn.addEventListener("click", openAboutModal);
+
         const supportBtn = document.getElementById("openSupportModalBtn");
         if (supportBtn) supportBtn.addEventListener("click", openHelpSupportModal);
 
         const footerSupBtn = document.getElementById("footerSupportBtn");
         if (footerSupBtn) footerSupBtn.addEventListener("click", openHelpSupportModal);
+
+        const footerShareBtn = document.getElementById("footerShareBtn");
+        if (footerShareBtn) footerShareBtn.addEventListener("click", shareStoreLink);
 
         const adminBtn = document.getElementById("openAdminModalBtn");
         if (adminBtn) adminBtn.addEventListener("click", openAdminDashboardModal);
@@ -4645,9 +5138,7 @@ Date: ${ord.date}`;
               saveState();
               renderHeader();
               renderCheckout();
-              showToast(result.data && result.data.duplicate
-                ? "ဒီ Order ကို အရင်တင်ပြီးသားဖြစ်ပါတယ်။"
-                : `Wallet မှ ${formatMMK(amount)} ဖြတ်ပြီး Order တင်ပြီးပါပြီ။`);
+              showToast(`Wallet မှ ${formatMMK(amount)} ဖြတ်ပြီး Order တင်ပြီးပါပြီ။`);
               // Cloud snapshots update balance and order history; show a short confirmation meanwhile.
               if (orderId) openOrdersVoucherModal(orderId);
             } catch (err) {
@@ -4685,15 +5176,13 @@ Date: ${ord.date}`;
           const isOpen = !menu.classList.contains("hidden");
           menu.classList.toggle("hidden", isOpen);
           button.setAttribute("aria-expanded", String(!isOpen));
-          button.innerHTML = isOpen
-            ? '<span aria-hidden="true">☰</span><span>Menu</span>'
-            : '<span aria-hidden="true">✕</span><span>Close</span>';
+          button.innerHTML = '<span aria-hidden="true" class="text-sm leading-none">☰</span>';
         });
         menu.addEventListener("click", function (event) {
           if (event.target.closest("button")) {
             menu.classList.add("hidden");
             button.setAttribute("aria-expanded", "false");
-            button.innerHTML = '<span aria-hidden="true">☰</span><span>Menu</span>';
+            button.innerHTML = '<span aria-hidden="true" class="text-lg leading-none">☰</span>';
           }
         });
       };
@@ -4705,5 +5194,190 @@ Date: ${ord.date}`;
     })();
   </script>
 
+
+  <script id="aura-full-page-i18n">
+    (function () {
+      const FULL_PAGE_TRANSLATIONS = {
+        mm: {
+          marquee: "🎉 ကြိုဆိုပါတယ် • 🙏 အားပေးမှုကို အထူးကျေးဇူးတင်ပါသည် • ⚡ AURA DIGITAL STORE • KBZPay (KPay): 09651983254 (Aung Kyaw Htay) • Admin မှ စစ်ဆေးအတည်ပြုပေးပါမည် ✨",
+          buyNowCta: "အခုပဲ ဝယ်ယူလိုက်ပါ!",
+          adminReviewBadge: "Admin စစ်ဆေးမှု",
+          catalogSubMeta: "ဂိမ်း ၁၂ မျိုး • App ၁၀ မျိုး • သက်ဆိုင်ရာ ID ဖြင့် ဖြည့်သွင်းနိုင်သည်",
+          viewAllBtn: "အားလုံးကြည့်ရန်",
+          showLessBtn: "လျှော့ကြည့်ရန် (၁ တန်း)",
+          tabAll: "အားလုံး",
+          tabGames: "ဂိမ်းများ",
+          tabApps: "App များ",
+          checkoutSubtitle: "Admin ငွေပေးချေမှု စစ်ဆေးခြင်း • သက်ဆိုင်ရာ အကောင့်/ID ထည့်သွင်းပါ",
+          autoFillBtn: "⚡ သိမ်းထားသော ID ဖြည့်မည်",
+          accountCheckTitle: "အကောင့် / USERNAME စစ်ဆေးရန်",
+          checkBtnLabel: "စစ်ဆေးမည်",
+          accountCheckHint: "ID ထည့်ပြီး စစ်ဆေးမည်ကို နှိပ်ပါ။",
+          currentWalletBalanceTitle: "လက်ရှိ Wallet လက်ကျန်ငွေ",
+          walletDeductTitle: "Wallet မှ ဖြတ်မည့်ငွေ",
+          nonRefundableWarning: "သတိပြုရန်: ဝယ်ယူမှုအတွက် Wallet Balance မှသာ ငွေဖြတ်ပါမည်။ Balance မလုံလောက်ပါက Wallet Top-Up အရင်လုပ်ပါ။",
+          buyWithWalletBtn: "Wallet ဖြင့် ဝယ်ယူမည်",
+          footerTagline: "၂၄ နာရီ အမြန်ငွေဖြည့် ဝန်ဆောင်မှု",
+          followFbLabel: "📘 Facebook Page တွင် Follow လုပ်ရန်",
+          footerSupportLabel: "💬 အကူအညီနှင့် ဆက်သွယ်ရန်"
+        },
+        en: {
+          marquee: "🎉 Welcome to AURA DIGITAL STORE • 🙏 Thank you for your support • ⚡ KBZPay (KPay): 09651983254 (Aung Kyaw Htay) • Fast Admin Payment Verification ✨",
+          buyNowCta: "Buy Now!",
+          adminReviewBadge: "Admin Review",
+          catalogSubMeta: "12 Games • 10 Apps • Tailored Per-Game/App IDs",
+          viewAllBtn: "View All",
+          showLessBtn: "Show Less (1 Row)",
+          tabAll: "All",
+          tabGames: "Games",
+          tabApps: "Apps",
+          checkoutSubtitle: "Admin Payment Review • Tailored Account/ID Input",
+          autoFillBtn: "⚡ Auto-Fill ID",
+          accountCheckTitle: "ACCOUNT / USERNAME CHECK",
+          checkBtnLabel: "Check ID",
+          accountCheckHint: "Enter your ID and tap Check ID to verify.",
+          currentWalletBalanceTitle: "Current Wallet Balance",
+          walletDeductTitle: "Amount Deducted from Wallet",
+          nonRefundableWarning: "Notice: Purchases are deducted directly from your Wallet Balance. Please top up your wallet first if your balance is insufficient.",
+          buyWithWalletBtn: "Purchase with Wallet",
+          footerTagline: "24/7 Instant Top-Up Service",
+          followFbLabel: "📘 Follow Us on Facebook",
+          footerSupportLabel: "💬 Help & Support"
+        },
+        th: {
+          marquee: "🎉 ยินดีต้อนรับสู่ AURA DIGITAL STORE • 🙏 ขอบคุณสำหรับการสนับสนุน • ⚡ KBZPay (KPay): 09651983254 (Aung Kyaw Htay) • ตรวจสอบโดยแอดมินอย่างรวดเร็ว ✨",
+          buyNowCta: "ซื้อเลยตอนนี้!",
+          adminReviewBadge: "แอดมินตรวจสอบ",
+          catalogSubMeta: "12 เกม • 10 แอป • กรอก ID เฉพาะของแต่ละเกม/แอป",
+          viewAllBtn: "ดูทั้งหมด",
+          showLessBtn: "ย่อรายการ (1 แถว)",
+          tabAll: "ทั้งหมด",
+          tabGames: "เกม",
+          tabApps: "แอป",
+          checkoutSubtitle: "ตรวจสอบการชำระเงินโดยแอดมิน • กรอกบัญชี/ID ให้ถูกต้อง",
+          autoFillBtn: "⚡ กรอก ID อัตโนมัติ",
+          accountCheckTitle: "ตรวจสอบบัญชี / ชื่อผู้ใช้",
+          checkBtnLabel: "ตรวจสอบ",
+          accountCheckHint: "กรอก ID แล้วกดปุ่มตรวจสอบ",
+          currentWalletBalanceTitle: "ยอดเงิน Wallet ปัจจุบัน",
+          walletDeductTitle: "ยอดที่จะหักจาก Wallet",
+          nonRefundableWarning: "หมายเหตุ: ระบบจะหักเงินจากยอด Wallet เท่านั้น หากยอดเงินไม่เพียงพอ กรุณาเติมเงิน Wallet ก่อน",
+          buyWithWalletBtn: "ชำระด้วย Wallet",
+          footerTagline: "บริการเติมเกมและแอปด่วนตลอด 24 ชม.",
+          followFbLabel: "📘 ติดตามเราบน Facebook",
+          footerSupportLabel: "💬 ช่วยเหลือและติดต่อเรา"
+        },
+        zh: {
+          marquee: "🎉 欢迎来到 AURA DIGITAL STORE • 🙏 感谢您的支持 • ⚡ KBZPay (KPay): 09651983254 (Aung Kyaw Htay) • 管理员快速审核充值 ✨",
+          buyNowCta: "立即购买！",
+          adminReviewBadge: "管理员审核",
+          catalogSubMeta: "12 款游戏 • 10 款应用 • 专属游戏/应用 ID 输入",
+          viewAllBtn: "查看全部",
+          showLessBtn: "收起（单行）",
+          tabAll: "全部",
+          tabGames: "游戏",
+          tabApps: "应用",
+          checkoutSubtitle: "管理员支付审核 • 专属账号/ID 填写",
+          autoFillBtn: "⚡ 自动填充 ID",
+          accountCheckTitle: "账号 / 用户名查询",
+          checkBtnLabel: "查询",
+          accountCheckHint: "输入 ID 后点击查询。",
+          currentWalletBalanceTitle: "当前钱包余额",
+          walletDeductTitle: "将从钱包扣除",
+          nonRefundableWarning: "提示：订单将直接从钱包余额中扣除。如余额不足，请先进行钱包充值。",
+          buyWithWalletBtn: "使用钱包购买",
+          footerTagline: "24/7 全天候快速充值服务",
+          followFbLabel: "📘 关注我们的 Facebook",
+          footerSupportLabel: "💬 帮助与客服"
+        },
+        ja: {
+          marquee: "🎉 AURA DIGITAL STORE へようこそ • 🙏 ご支援ありがとうございます • ⚡ KBZPay (KPay): 09651983254 (Aung Kyaw Htay) • 管理者による迅速確認 ✨",
+          buyNowCta: "今すぐ購入！",
+          adminReviewBadge: "管理者確認",
+          catalogSubMeta: "12 ゲーム • 10 アプリ • 各ゲーム/アプリ専用ID入力",
+          viewAllBtn: "すべて表示",
+          showLessBtn: "折りたたむ（1行）",
+          tabAll: "すべて",
+          tabGames: "ゲーム",
+          tabApps: "アプリ",
+          checkoutSubtitle: "管理者決済確認 • 専用アカウント/ID入力",
+          autoFillBtn: "⚡ 保存済みID自動入力",
+          accountCheckTitle: "アカウント / ユーザー名確認",
+          checkBtnLabel: "確認する",
+          accountCheckHint: "IDを入力して「確認する」を押してください。",
+          currentWalletBalanceTitle: "現在のウォレット残高",
+          walletDeductTitle: "ウォレットからの引き落とし額",
+          nonRefundableWarning: "ご注意：お支払いはウォレット残高から差し引かれます。残高不足の場合は先にチャージしてください。",
+          buyWithWalletBtn: "ウォレットで購入する",
+          footerTagline: "24時間年中無休の即時チャージサービス",
+          followFbLabel: "📘 Facebook をフォロー",
+          footerSupportLabel: "💬 ヘルプ・サポート"
+        },
+        ko: {
+          marquee: "🎉 AURA DIGITAL STORE에 오신 것을 환영합니다 • 🙏 성원해 주셔서 감사합니다 • ⚡ KBZPay (KPay): 09651983254 (Aung Kyaw Htay) • 관리자 빠른 결제 확인 ✨",
+          buyNowCta: "지금 바로 구매!",
+          adminReviewBadge: "관리자 검토",
+          catalogSubMeta: "게임 12종 • 앱 10종 • 게임/앱별 맞춤 ID 입력",
+          viewAllBtn: "전체 보기",
+          showLessBtn: "접기 (1줄)",
+          tabAll: "전체",
+          tabGames: "게임",
+          tabApps: "앱",
+          checkoutSubtitle: "관리자 결제 검토 • 맞춤 계정/ID 입력",
+          autoFillBtn: "⚡ 저장된 ID 자동입력",
+          accountCheckTitle: "계정 / 사용자 이름 확인",
+          checkBtnLabel: "확인하기",
+          accountCheckHint: "ID를 입력한 후 확인하기를 누르세요.",
+          currentWalletBalanceTitle: "현재 지갑 잔액",
+          walletDeductTitle: "지갑에서 차감될 금액",
+          nonRefundableWarning: "안내: 구매 금액은 지갑 잔액에서 차감됩니다. 잔액이 부족한 경우 먼저 지갑 충전을 진행해 주세요.",
+          buyWithWalletBtn: "지갑으로 구매하기",
+          footerTagline: "24시간 연중무휴 빠른 충전 서비스",
+          followFbLabel: "📘 Facebook 팔로우",
+          footerSupportLabel: "💬 고객센터 및 문의"
+        }
+      };
+
+      function syncFullPageLanguage() {
+        const htmlLang = document.documentElement.lang || "my";
+        const code = htmlLang === "my" ? "mm" : (FULL_PAGE_TRANSLATIONS[htmlLang] ? htmlLang : "mm");
+        const dict = FULL_PAGE_TRANSLATIONS[code];
+
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) el.textContent = dict[key];
+        });
+
+        const m1 = document.getElementById("marqueeTextPrimary");
+        const m2 = document.getElementById("marqueeTextDuplicate");
+        if (m1 && dict.marquee) m1.textContent = dict.marquee;
+        if (m2 && dict.marquee) m2.textContent = dict.marquee;
+
+        const lookupStatus = document.getElementById("accountLookupStatus");
+        if (lookupStatus && dict.accountCheckHint) lookupStatus.textContent = dict.accountCheckHint;
+
+        const viewAllLabel = document.getElementById("viewAllCatalogLabel");
+        if (viewAllLabel) {
+          const isExpanded = /Less|လျှော့|ย่อ|收起|折りたたむ|접기/.test(viewAllLabel.textContent);
+          const countMatch = viewAllLabel.textContent.match(/\(\d+\)/);
+          viewAllLabel.textContent = isExpanded
+            ? dict.showLessBtn
+            : `${dict.viewAllBtn} ${countMatch ? countMatch[0] : "(22)"}`;
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        syncFullPageLanguage();
+        const vipBtn = document.getElementById("auraVipBadgeBtn");
+        if (vipBtn) {
+          vipBtn.addEventListener("click", () => {
+            document.getElementById("openTopUpModalBtn")?.click();
+          });
+        }
+        const observer = new MutationObserver(syncFullPageLanguage);
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+      });
+    })();
+  </script>
 </body>
 </html>
