@@ -3257,16 +3257,30 @@
 
       async function uploadOrderReceiptToStorage(orderId, dataUrl, fileName) {
         if (!dataUrl || !String(dataUrl).startsWith("data:")) return "";
-        if (!auraStorage) return "";
+        if (!auraStorage) throw new Error("Firebase Storage is not initialized. Check the Firebase Storage SDK and configuration.");
+        const uid = (auraFirebaseUser && auraFirebaseUser.uid) || "guest";
+        const safeName = String(fileName || "receipt.png").replace(/[^a-zA-Z0-9._-]/g, "_");
+        const ref = auraStorage.ref(`receipts/${uid}/${orderId}_${safeName}`);
+        const uploadTask = ref.putString(dataUrl, "data_url", { contentType: "image/png" });
+        let timeoutId;
         try {
-          const uid = (auraFirebaseUser && auraFirebaseUser.uid) || "guest";
-          const safeName = String(fileName || "receipt.png").replace(/[^a-zA-Z0-9._-]/g, "_");
-          const ref = auraStorage.ref(`receipts/${uid}/${orderId}_${safeName}`);
-          await ref.putString(dataUrl, "data_url", { contentType: "image/png" });
-          return await ref.getDownloadURL();
+          await Promise.race([
+            uploadTask,
+            new Promise((_, reject) => {
+              timeoutId = setTimeout(() => reject(new Error("Receipt upload timed out after 30 seconds. Check your internet connection and Firebase Storage rules.")), 30000);
+            })
+          ]);
+          clearTimeout(timeoutId);
+          return await Promise.race([
+            ref.getDownloadURL(),
+            new Promise((_, reject) => {
+              timeoutId = setTimeout(() => reject(new Error("Getting the receipt download URL timed out. Check Firebase Storage.")), 15000);
+            })
+          ]);
         } catch (err) {
-          console.warn("AURA receipt upload fallback:", err);
-          return "";
+          clearTimeout(timeoutId);
+          if (uploadTask && typeof uploadTask.cancel === "function") uploadTask.cancel();
+          throw err;
         }
       }
 
@@ -3757,25 +3771,47 @@
             const uid = auraFirebaseUser.uid;
             const userEmail = auraFirebaseUser.email || "";
             const topUpId = "TOPUP-" + Math.floor(100000 + Math.random() * 900000);
-            const receiptURL = await uploadOrderReceiptToStorage(topUpId, topUpReceiptDataUrl, topUpReceiptFileName);
-            const inlineSlip = !receiptURL && topUpReceiptDataUrl.length < 700000 ? topUpReceiptDataUrl : "";
+            let receiptURL = "";
+            let inlineSlip = "";
+            try {
+              receiptURL = await uploadOrderReceiptToStorage(topUpId, topUpReceiptDataUrl, topUpReceiptFileName);
+            } catch (uploadErr) {
+              console.error("AURA Top-Up receipt upload:", uploadErr);
+              inlineSlip = topUpReceiptDataUrl.length < 700000 ? topUpReceiptDataUrl : "";
+              if (!inlineSlip) {
+                const uploadCode = uploadErr && uploadErr.code ? String(uploadErr.code) : "";
+                const uploadMessage = uploadErr && uploadErr.message ? String(uploadErr.message) : "Unknown upload error";
+                showToast("Receipt upload failed: " + (uploadCode || uploadMessage));
+                return;
+              }
+            }
             if (!receiptURL && !inlineSlip) {
-              showToast("Receipt upload failed. Please use a PNG under 500 KB or check Firebase Storage rules.");
+              showToast("Receipt upload failed. Please check Firebase Storage rules or use a smaller PNG.");
               return;
             }
 
-            await auraDb.collection("TopUpRequests").doc(topUpId).set({
-              uid,
-              userEmail,
-              payerPhone: phone,
-              amount,
-              method: "KBZPay (KPay)",
-              receiptURL,
-              receiptDataUrl: inlineSlip,
-              receiptFileName: topUpReceiptFileName,
-              status: "PENDING",
-              createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
+            let saveTimeoutId;
+            try {
+              await Promise.race([
+                auraDb.collection("TopUpRequests").doc(topUpId).set({
+                  uid,
+                  userEmail,
+                  payerPhone: phone,
+                  amount,
+                  method: "KBZPay (KPay)",
+                  receiptURL,
+                  receiptDataUrl: inlineSlip,
+                  receiptFileName: topUpReceiptFileName,
+                  status: "PENDING",
+                  createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }),
+                new Promise((_, reject) => {
+                  saveTimeoutId = setTimeout(() => reject(new Error("Saving the top-up request timed out. Check your internet connection and Firestore rules.")), 20000);
+                })
+              ]);
+            } finally {
+              clearTimeout(saveTimeoutId);
+            }
 
             const entry = {
               id: topUpId,
