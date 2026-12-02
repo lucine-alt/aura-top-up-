@@ -3405,8 +3405,8 @@
           submitTuBtn.addEventListener("click", async () => {
             const amt = Number(document.getElementById("walletTopUpAmtInput").value || 0);
             const phone = (document.getElementById("walletTopUpPhoneInput").value || "").trim();
-            if (!auraFirebaseUser || !auraFunctions) {
-              showToast("Wallet ငွေဖြည့်ရန် Google Account ဝင်ပြီး Backend ချိတ်ဆက်ထားရန် လိုအပ်ပါသည်။");
+            if (!auraFirebaseUser || !auraDb) {
+              showToast("Wallet ငွေဖြည့်ရန် Google Account ဝင်ပြီး Firebase ချိတ်ဆက်ထားရန် လိုအပ်ပါသည်။");
               return;
             }
             if (!Number.isSafeInteger(amt) || amt < 1000 || amt > 1000000) {
@@ -3428,14 +3428,22 @@
             submitTuBtn.disabled = true;
             submitTuBtn.textContent = "Submitting...";
             try {
-              const createRequest = auraFunctions.httpsCallable("createTopUpRequest");
               const selectedMethod = getSelectedTopUpMethod();
               const selectedAccount = getSelectedTopUpAccount();
               if (!selectedAccount.number) {
                 showToast(`${selectedMethod} အကောင့်နံပါတ်ကို Admin က မသတ်မှတ်ရသေးပါ။`);
                 return;
               }
-              await createRequest({ amount: amt, method: selectedMethod, payerPhone: phone, receiptDataUrl: slipData });
+              await auraDb.collection("TopUpRequests").add({
+                uid: auraFirebaseUser.uid,
+                userEmail: auraFirebaseUser.email || "",
+                amount: amt,
+                method: selectedMethod,
+                payerPhone: phone,
+                receiptDataUrl: slipData,
+                status: "PENDING",
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              });
               state.totalTopUpSubmitted += amt;
               saveState();
               openWalletTopUpModal("pending");
@@ -3868,10 +3876,7 @@ Date: ${ord.date}`;
                           }
                           ${
                             tu.status === "PENDING"
-                              ? `<div class="flex gap-2">
-                                  <button type="button" data-tu-ok="${tu.id}" class="adm-tu-ok rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white">Approve &amp; Add MMK</button>
-                                  <button type="button" data-tu-no="${tu.id}" class="adm-tu-no rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-bold text-white">Reject</button>
-                                </div>`
+                              ? `<p class="rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-[10px] leading-5 text-amber-200">Manual review လိုအပ်သည်။ ငွေလက်ခံရရှိမှုကို အရင်စစ်ပါ။ Firebase Console မှ Wallets/{uid} balance ကို Admin ကိုယ်တိုင်ပြင်ပြီးမှသာ အတည်ပြုပါ။ ဒီခလုတ်က အလိုအလျောက် Balance မတိုးပါ။</p>`
                               : ""
                           }
                         </div>
@@ -4086,45 +4091,7 @@ Date: ${ord.date}`;
           });
         });
 
-        document.querySelectorAll(".adm-tu-ok").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const requestId = btn.getAttribute("data-tu-ok");
-            if (!auraFunctions || !isCurrentUserAdmin()) {
-              showToast("Owner Admin Account နှင့် Wallet Backend လိုအပ်ပါသည်။");
-              return;
-            }
-            btn.disabled = true;
-            try {
-              const review = auraFunctions.httpsCallable("reviewTopUpRequest");
-              const result = await review({ requestId, decision: "APPROVE" });
-              showToast(result.data?.alreadyReviewed ? "ဒီ Top-Up ကို စစ်ဆေးပြီးသားပါ။" : "Approved — Wallet Balance တိုးပြီးပါပြီ။");
-              openAdminDashboardModal();
-            } catch (err) {
-              console.error("AURA approve top-up:", err);
-              showToast("Approve မအောင်မြင်ပါ: " + (err.message || err.code || "Unknown error"));
-            } finally { btn.disabled = false; }
-          });
-        });
-
-        document.querySelectorAll(".adm-tu-no").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const requestId = btn.getAttribute("data-tu-no");
-            if (!auraFunctions || !isCurrentUserAdmin()) {
-              showToast("Owner Admin Account နှင့် Wallet Backend လိုအပ်ပါသည်။");
-              return;
-            }
-            btn.disabled = true;
-            try {
-              const review = auraFunctions.httpsCallable("reviewTopUpRequest");
-              await review({ requestId, decision: "REJECT" });
-              showToast("Top-Up ကို Reject လုပ်ပြီးပါပြီ။");
-              openAdminDashboardModal();
-            } catch (err) {
-              console.error("AURA reject top-up:", err);
-              showToast("Reject မအောင်မြင်ပါ: " + (err.message || err.code || "Unknown error"));
-            } finally { btn.disabled = false; }
-          });
-        });
+        // Manual top-up mode: no client-side approval or wallet crediting is allowed.
 
         const catSelect = document.getElementById("admCatalogSelect");
         if (catSelect) {
