@@ -3690,7 +3690,16 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           if (!isPngFile(file)) {
+            topUpReceiptDataUrl = "";
+            topUpReceiptFileName = "";
             showToast("Please select a valid PNG receipt image.");
+            e.target.value = "";
+            return;
+          }
+          if (file.size > 5 * 1024 * 1024) {
+            topUpReceiptDataUrl = "";
+            topUpReceiptFileName = "";
+            showToast("Receipt image is too large. Please choose a PNG under 5 MB.");
             e.target.value = "";
             return;
           }
@@ -3702,45 +3711,59 @@
             document.getElementById("topUpReceiptPreviewImg").src = topUpReceiptDataUrl;
             document.getElementById("topUpReceiptPreviewWrap").classList.remove("hidden");
           };
+          reader.onerror = () => {
+            topUpReceiptDataUrl = "";
+            topUpReceiptFileName = "";
+            showToast("Could not read the receipt image. Please choose the PNG again.");
+          };
           reader.readAsDataURL(file);
         });
 
-        document.getElementById("submitTopUpRequestBtn").addEventListener("click", async () => {
-          if (state.user && state.user.suspended) {
-            showToast("Your account is temporarily suspended. Please contact the administrator.");
-            return;
-          }
-          if (!auraFirebaseUser || !auraDb) {
-            showToast("Please sign in before submitting a top-up request.");
-            openAccountProfileModal();
-            return;
-          }
-          const amount = Number(document.getElementById("topUpAmountInput").value || 0);
-          const phone = document.getElementById("topUpPhoneInput").value.trim();
-          if (!amount || amount < 1000) {
-            showToast("The minimum top-up amount is 1,000 MMK.");
-            return;
-          }
-          if (!phone) {
-            showToast("Please enter the payer phone number.");
-            return;
-          }
-          if (!topUpReceiptDataUrl) {
-            showToast("Please upload your PNG payment receipt.");
-            return;
-          }
-
-          const uid = auraFirebaseUser.uid;
-          const userEmail = auraFirebaseUser.email || "";
-          const topUpId = "TOPUP-" + Math.floor(100000 + Math.random() * 900000);
-          const receiptURL = await uploadOrderReceiptToStorage(topUpId, topUpReceiptDataUrl, topUpReceiptFileName);
-          const inlineSlip = !receiptURL && topUpReceiptDataUrl.length < 700000 ? topUpReceiptDataUrl : "";
-          if (!receiptURL && !inlineSlip) {
-            showToast("Receipt upload failed. Please try a smaller PNG (under 500 KB) or check Firebase Storage rules.");
-            return;
-          }
-
+        const submitTopUpBtn = document.getElementById("submitTopUpRequestBtn");
+        submitTopUpBtn.addEventListener("click", async () => {
+          if (submitTopUpBtn.disabled) return;
+          const originalLabel = submitTopUpBtn.textContent;
+          submitTopUpBtn.disabled = true;
+          submitTopUpBtn.textContent = "Submitting...";
+          submitTopUpBtn.classList.add("opacity-60", "cursor-not-allowed");
           try {
+            if (state.user && state.user.suspended) {
+              showToast("Your account is temporarily suspended. Please contact the administrator.");
+              return;
+            }
+            if (!auraFirebaseUser || !auraDb) {
+              showToast("Please sign in before submitting a top-up request.");
+              openAccountProfileModal();
+              return;
+            }
+            const amountInput = document.getElementById("topUpAmountInput");
+            const phoneInput = document.getElementById("topUpPhoneInput");
+            const amount = Number(amountInput && amountInput.value || 0);
+            const phone = phoneInput ? phoneInput.value.trim() : "";
+            if (!Number.isFinite(amount) || amount < 1000) {
+              showToast("The minimum top-up amount is 1,000 MMK.");
+              return;
+            }
+            if (!phone) {
+              showToast("Please enter the payer phone number.");
+              if (phoneInput) phoneInput.focus();
+              return;
+            }
+            if (!topUpReceiptDataUrl) {
+              showToast("Please upload your PNG payment receipt and wait for its preview.");
+              return;
+            }
+
+            const uid = auraFirebaseUser.uid;
+            const userEmail = auraFirebaseUser.email || "";
+            const topUpId = "TOPUP-" + Math.floor(100000 + Math.random() * 900000);
+            const receiptURL = await uploadOrderReceiptToStorage(topUpId, topUpReceiptDataUrl, topUpReceiptFileName);
+            const inlineSlip = !receiptURL && topUpReceiptDataUrl.length < 700000 ? topUpReceiptDataUrl : "";
+            if (!receiptURL && !inlineSlip) {
+              showToast("Receipt upload failed. Please use a PNG under 500 KB or check Firebase Storage rules.");
+              return;
+            }
+
             await auraDb.collection("TopUpRequests").doc(topUpId).set({
               uid,
               userEmail,
@@ -3774,7 +3797,15 @@
             openWalletTopUpModal("pending");
           } catch (err) {
             console.error("AURA Top-Up submit:", err);
-            showToast("Top-up request failed: " + (err.code || err.message || "Unknown error"));
+            const code = err && err.code ? String(err.code) : "";
+            const message = err && err.message ? String(err.message) : "Unknown error";
+            showToast("Top-up request failed: " + (code || message));
+          } finally {
+            if (submitTopUpBtn.isConnected) {
+              submitTopUpBtn.disabled = false;
+              submitTopUpBtn.textContent = originalLabel;
+              submitTopUpBtn.classList.remove("opacity-60", "cursor-not-allowed");
+            }
           }
         });
       }
