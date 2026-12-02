@@ -355,7 +355,7 @@
 
   <div class="aura-foreground mx-auto w-full max-w-7xl px-3 py-3 sm:px-6 sm:py-5 space-y-4">
     <div id="maintenanceBanner" class="hidden rounded-2xl border border-amber-400/45 bg-amber-500/15 px-4 py-2.5 text-xs font-bold text-amber-200 flex items-center justify-between gap-2">
-      <span id="maintenanceBannerText">⚠️ ဆိုင်စနစ် ခေတ္တပြုပြင်နေပါသည် • KBZPay 09651983254 သို့ ဆက်သွယ်နိုင်ပါသည်။</span>
+      <span id="maintenanceBannerText" data-i18n="maintenanceBannerText">⚠️ ဆိုင်စနစ် ခေတ္တပြုပြင်နေပါသည် • KBZPay 09651983254 သို့ ဆက်သွယ်နိုင်ပါသည်။</span>
     </div>
 
     <!-- HEADER SECTION (SLEEK MINIMALIST) -->
@@ -894,6 +894,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
   <script>
     (function () {
       "use strict";
@@ -905,6 +906,7 @@
       const STORAGE_KEY = "AURA_DIGITAL_STORE_V13";
       let auraAuth = null;
       let auraDb = null;
+      let auraStorage = null;
       let auraAuthReady = false;
       let auraFirebaseUser = null;
       let auraOrdersUnsubscribe = null;
@@ -931,17 +933,17 @@
 
       function getOrderStatusDisplay(statusVal) {
         const st = String(statusVal || "PENDING").toUpperCase();
-        if (st === "COMPLETED") {
+        if (st === "COMPLETED" || st === "APPROVED") {
           return {
             code: "COMPLETED",
-            badgeText: "✓ အမှန်ပြ (CONFIRMED)",
+            badgeText: t("completedStatusLabel"),
             badgeClass: "bg-emerald-500/25 border border-emerald-400/45 text-emerald-300"
           };
         }
         if (st === "REJECTED" || st === "CANCELLED") {
           return {
             code: "REJECTED",
-            badgeText: "✕ ပယ်ချ (REJECTED)",
+            badgeText: t("rejectedStatusLabel"),
             badgeClass: "bg-rose-500/25 border border-rose-400/45 text-rose-300"
           };
         }
@@ -996,12 +998,12 @@
           state.balance = snap.exists ? Math.max(0, Number((snap.data() || {}).balance) || 0) : 0;
           renderHeader();
           renderCheckout();
-          if (document.getElementById("auraModalBody") && /Balance|Wallet/i.test(document.getElementById("auraModalTitle")?.textContent || "")) {
+          if (document.getElementById("topUpTabPendingBtn")) {
             openWalletTopUpModal(state.historyModalTab || "pending");
           }
         }, (err) => {
           console.error("AURA Wallet sync:", err);
-          showToast("Wallet Sync မအောင်မြင်ပါ။ Backend Rules ကိုစစ်ဆေးပါ။");
+          showToast("Wallet sync failed. Please check Firestore security rules and your connection.");
         });
 
         const isAdmin = (auraFirebaseUser.email || "").toLowerCase() === PRIMARY_ADMIN_EMAIL;
@@ -1026,11 +1028,11 @@
           saveState();
           renderHeader();
           const modalTitle = document.getElementById("auraModalTitle")?.textContent || "";
-          if (/Balance|Wallet/i.test(modalTitle)) openWalletTopUpModal(state.historyModalTab || "pending");
+          if (document.getElementById("topUpTabPendingBtn")) openWalletTopUpModal(state.historyModalTab || "pending");
           if (isAdmin && /Admin/i.test(modalTitle)) openAdminDashboardModal();
         }, (err) => {
           console.error("AURA Top-Up sync:", err);
-          showToast("Top-Up မှတ်တမ်း Sync မအောင်မြင်ပါ။ Firestore Rules ကိုစစ်ဆေးပါ။");
+          showToast("Top-Up history sync failed. Please check Firestore security rules and your connection.");
         });
 
         if (auraSettingsUnsubscribe) auraSettingsUnsubscribe();
@@ -1100,14 +1102,14 @@
           const signedUser = result.user;
           applyAuraFirebaseUser(signedUser);
           if ((signedUser.email || "").toLowerCase() === PRIMARY_ADMIN_EMAIL) {
-            showToast("Admin Google Login အောင်မြင်ပါပြီ။");
+            showToast(t("adminGoogleLoginSuccess"));
           } else {
-            showToast("Google Login အောင်မြင်ပါပြီ။ ဒီအကောင့်က Admin Account မဟုတ်ပါ။ " + PRIMARY_ADMIN_EMAIL + " ကိုရွေးပါ။");
+            showToast(t("googleLoginNonAdmin").replace("{email}", PRIMARY_ADMIN_EMAIL));
           }
           openAccountProfileModal();
         } catch (err) {
           console.error("AURA Google redirect result:", err);
-          showToast("Google Login မအောင်မြင်ပါ: " + (err.code || err.message || "Unknown error"));
+          showToast("Google sign-in failed: " + (err.code || err.message || "Unknown error"));
         }
       }
 
@@ -1122,6 +1124,7 @@
           });
           auraAuth = app.auth();
           auraDb = app.firestore();
+          auraStorage = typeof firebase.storage === "function" ? app.storage() : null;
 
           const emulatorRequested = new URLSearchParams(window.location.search).get("auraEmulator") === "1";
           const localHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
@@ -1140,7 +1143,7 @@
           console.error("AURA Firebase init:", err);
           state.firebaseConnected = false;
           renderHeader();
-          showToast("Firebase မချိတ်ဆက်နိုင်ပါ။ Config ကိုစစ်ဆေးပါ။");
+          showToast("Firebase connection failed. Please check the Firebase configuration.");
         }
       }
 
@@ -1192,17 +1195,17 @@
           saveState();
           renderAll();
           if (!firstOrderSnapshot && admin && incomingPending.length) {
-            showToast(`🔔 Order အသစ် ${incomingPending.length} ခု ဝင်လာပါပြီ။ Admin Dashboard မှာ စစ်ဆေးပါ။`);
+            showToast(t("newOrdersNotification").replace("{count}", String(incomingPending.length)));
           }
           firstOrderSnapshot = false;
         }, (err) => {
           console.error("AURA Orders sync:", err);
-          showToast("Orders Sync မအောင်မြင်ပါ။ Firestore Rules ကိုစစ်ဆေးပါ။");
+          showToast("Orders sync failed. Please check Firestore security rules and your connection.");
         });
       }
 
       async function auraEmailSignIn(email, password, createAccount) {
-        if (!auraAuth) throw new Error("Firebase မချိတ်ဆက်ရသေးပါ။");
+        if (!auraAuth) throw new Error("Firebase is not connected.");
         return createAccount
           ? auraAuth.createUserWithEmailAndPassword(email, password)
           : auraAuth.signInWithEmailAndPassword(email, password);
@@ -1278,7 +1281,7 @@
           approveSuccessMessage: '✓ Order အတည်ပြုပြီးပါပြီ (အမှန်ပြ)။',
           headerSubtitle: "MLBB နှင့် အခြား ဂိမ်း/App များ လျင်မြန်စွာ ဖြည့်သွင်းနိုင်သော ဝန်ဆောင်မှု...",
           currentBalanceLabel: "လက်ရှိငွေ:",
-          completedStatusLabel: "✓ အမှန်ပြ (CONFIRMED)",
+          completedStatusLabel: "✓ ပြီးစီးပြီး (COMPLETED)",
           rejectedStatusLabel: "✕ ပယ်ချ (REJECTED)",
           pendingStatusLabel: "⏳ စစ်ဆေးဆဲ (PENDING)",
           completedRejectedTabLabel: "အမှန်ပြ / ပယ်ချ",
@@ -1305,6 +1308,87 @@
           placeOrderBtn: "အခုပဲ ဝယ်ယူမည် (Order Now)",
           noAvailableText: "No available",
           nonRefundableWarning: "သတိပေးချက်: ငွေလွှဲပြီးပါက ပြန်လည်ထုတ်ပေး (Refund) မည်မဟုတ်ပါ။ Order တင်ပြီးနောက် Admin မှ ငွေပေးချေမှုကို စစ်ဆေးပြီး အတည်ပြုပေးပါမည်။",
+          accountCheckTitle: "အကောင့် / အသုံးပြုသူအမည် စစ်ဆေးရန်",
+          adminReviewBadge: "Admin စစ်ဆေးအတည်ပြုမည်",
+          autoFillBtn: "⚡ ID အလိုအလျောက်ဖြည့်ရန်",
+          buyNowCta: "အခုပဲ ဝယ်ယူလိုက်ပါ!",
+          buyWithWalletBtn: "Wallet ဖြင့် ဝယ်ယူမည်",
+          catalogSubMeta: "ဂိမ်း 12 မျိုး • App 10 မျိုး • သီးခြား ID များ",
+          checkBtnLabel: "စစ်ဆေးမည်",
+          checkoutSubtitle: "Admin ငွေပေးချေမှုစစ်ဆေးခြင်း • အကောင့်/ID ထည့်ရန်",
+          currentWalletBalanceTitle: "လက်ရှိ Wallet လက်ကျန်",
+          followFbLabel: "📘 Facebook တွင် Follow လုပ်ရန်",
+          footerSupportLabel: "💬 အကူအညီနှင့် Support",
+          footerTagline: "24/7 ချက်ချင်း Top-Up ဝန်ဆောင်မှု",
+          tabAll: "အားလုံး",
+          tabApps: "Apps",
+          tabGames: "ဂိမ်းများ",
+          walletDeductTitle: "Wallet မှ ဖြတ်မည့်ငွေ",
+          adminAccessRestrictedTitle: "Admin ဝင်ခွင့်ကန့်သတ်ထားသည်",
+          adminSignInRequired: "Admin Dashboard ဝင်ရန် သတ်မှတ်ထားသော Admin အကောင့်ဖြင့် ဝင်ပါ။",
+          signInAsAdmin: "Admin အဖြစ် ဝင်ရန်",
+          paymentAccountSettings: "ငွေပေးချေမှုအကောင့် ဆက်တင်များ",
+          maintenanceBannerMode: "Maintenance Banner ဖွင့်ရန်",
+          saveSettings: "ဆက်တင်များ သိမ်းရန်",
+          walletTopUpRequests: "Wallet ငွေဖြည့်တောင်းဆိုမှုများ",
+          pendingOrdersTitle: "စောင့်ဆိုင်းနေသော Order များ",
+          completedOrdersTitle: "ပြီးစီးသော Order များ",
+          rejectedOrdersTitle: "ပယ်ချထားသော Order များ",
+          noTopUpRequests: "Top-Up တောင်းဆိုမှု မရှိသေးပါ။",
+          noOrdersYet: "Order မရှိသေးပါ။",
+          topUpAccountTitle: "KBZPay (KPay) ငွေဖြည့်အကောင့်",
+          accountNameLabel: "အကောင့်အမည်",
+          minTopUpLabel: "အနည်းဆုံး 1,000 MMK",
+          totalTopUpLabel: "စုစုပေါင်း ငွေဖြည့်",
+          pendingLabel: "စောင့်ဆိုင်းဆဲ",
+          reviewedLabel: "စစ်ဆေးပြီး",
+          quickTopUpAmountLabel: "အမြန်ငွေဖြည့်ပမာဏ",
+          topUpAmountLabel: "ငွေဖြည့်ပမာဏ (MMK)",
+          submitTopUpRequest: "Top-Up တောင်းဆိုချက် တင်ရန် (.PNG)",
+          noPendingOrders: "စောင့်ဆိုင်းနေသော Order မရှိပါ။",
+          noCompletedOrders: "ပြီးစီးသော Order မရှိသေးပါ။",
+          noRejectedOrders: "ပယ်ချထားသော Order မရှိပါ။",
+          activeOrdersTabLabel: "မှာယူမှုများ",
+          archivedOrdersTabLabel: "သိမ်းဆည်း/ဖျက်ထားသော Order များ",
+          noOrderHistory: "မှာယူမှုမှတ်တမ်း မရှိသေးပါ။",
+          noArchivedOrders: "သိမ်းဆည်း/ဖျက်ထားသော Order မရှိသေးပါ။",
+          completedConfirmedNote: "✓ Admin မှ အတည်ပြုပြီး (COMPLETED)",
+          rejectedOrderNote: "✕ ပယ်ချထားသည် (REJECTED)",
+          orderArchivedToast: "📦 Order ကို သိမ်းဆည်းပြီးပါပြီ။",
+          orderDeletedToast: "🗑️ Order ကို ဖျက်လိုက်ပါပြီ။",
+          orderRestoredToast: "↩️ Order ကို ပြန်လည်ရယူပြီးပါပြီ။",
+          walletOrderSuccess: "Wallet မှ ငွေဖြတ်ပြီး Order တင်ပြီးပါပြီ။",
+          topUpRequestSuccess: "✓ Top-Up တောင်းဆိုချက် တင်ပြီးပါပြီ။ Admin မှ စစ်ဆေးပေးပါမည်။",
+          topUpRejectedSuccess: "Top-Up ကို ပယ်ချလိုက်ပါပြီ။",
+          orderRejectedSuccess: "✕ Order ကို ပယ်ချပြီး Wallet သို့ ငွေပြန်အမ်းပြီးပါပြီ။",
+          receiptReadyToast: "✓ PNG ပြေစာပုံ ထည့်သွင်းပြီးပါပြီ။",
+          signedOutToast: "အကောင့်မှ ထွက်ပြီးပါပြီ။",
+          paymentSettingsSavedToast: "✓ ငွေပေးချေမှုဆက်တင်များ သိမ်းပြီးပါပြီ။",
+          newOrdersNotification: "🔔 Order အသစ် {count} ခု ဝင်လာပါပြီ။ Admin Dashboard တွင် စစ်ဆေးပါ။",
+          adminGoogleLoginSuccess: "Admin Google Login အောင်မြင်ပါပြီ။",
+          googleLoginSuccess: "Google Login အောင်မြင်ပါပြီ။",
+          googleLoginNonAdmin: "ဒီအကောင့်သည် Admin Account မဟုတ်ပါ။ {email} ကိုရွေးချယ်ပါ။",
+          accountCreatedSuccess: "✓ အကောင့်ဖန်တီးပြီး ဝင်ရောက်ပြီးပါပြီ။",
+          signInSuccess: "✓ Sign In အောင်မြင်ပါပြီ။",
+          vipPerksToast: "VIP အဖွဲ့ဝင်အကျိုးခံစားခွင့် • 24/7 အမြန် Top-Up နှင့် ဦးစားပေးစစ်ဆေးမှု",
+          linkCopiedToast: "Link ကို Copy လုပ်ပြီးပါပြီ။",
+          idAutoFilledToast: "⚡ {name} ID ကို အလိုအလျောက်ဖြည့်ပြီးပါပြီ။",
+          sampleIdToast: "နမူနာ ID ဖြည့်ပြီးပါပြီ — မိမိ ID ဖြင့် ပြောင်းထည့်ပါ။",
+          paymentSwitchedToast: "ငွေပေးချေမှုနည်းလမ်းကို {name} သို့ ပြောင်းပြီးပါပြီ။",
+          copiedToast: "Copy လုပ်ပြီးပါပြီ: {value}",
+          promoClearedToast: "Promo Code ကို ဖယ်ရှားပြီးပါပြီ။",
+          promoAppliedToast: "✓ Promo \"{code}\" ကို အသုံးပြုပြီးပါပြီ!",
+          maintenanceBannerText: "⚠️ ဆိုင်စနစ် ခေတ္တပြုပြင်နေပါသည် • KBZPay 09651983254 သို့ ဆက်သွယ်နိုင်ပါသည်။",
+          archiveOrderBtn: "📦 သိမ်းဆည်းရန်",
+          deleteOrderBtn: "🗑️ ဖျက်ရန်",
+          restoreOrderBtn: "↩️ ပြန်ယူရန်",
+          noReviewedTopUps: "စစ်ဆေးပြီးသော Top-Up မှတ်တမ်း မရှိသေးပါ။",
+          noPendingTopUps: "စောင့်ဆိုင်းနေသော Top-Up မရှိသေးပါ။",
+          adminDashboardTitle: "Admin Dashboard",
+          accountSignInTitle: "အကောင့်ဝင်ရန်",
+          signInInstructions: "Google သို့မဟုတ် Email/Password ဖြင့် ဝင်ရောက်ပါ။",
+          continueWithGoogle: "Google ဖြင့် ဆက်လက်ရန်",
+          emailOrPassword: "သို့မဟုတ် Email / Password",
           banners: [
             {
               tag: "MLBB RIVALS",
@@ -1331,7 +1415,7 @@
           approveSuccessMessage: '✓ Order confirmed successfully.',
           headerSubtitle: "Fast & trusted top-up service for MLBB, Games & Digital Apps...",
           currentBalanceLabel: "Balance:",
-          completedStatusLabel: "✓ CONFIRMED",
+          completedStatusLabel: "✓ COMPLETED",
           rejectedStatusLabel: "✕ REJECTED",
           pendingStatusLabel: "⏳ PENDING REVIEW",
           completedRejectedTabLabel: "Confirmed / Rejected",
@@ -1358,6 +1442,87 @@
           placeOrderBtn: "Order Now",
           noAvailableText: "No available",
           nonRefundableWarning: "Notice: Payments are strictly non-refundable once transferred. Orders remain pending until an administrator verifies the payment.",
+          accountCheckTitle: "ACCOUNT / USERNAME CHECK",
+          adminReviewBadge: "Admin Review",
+          autoFillBtn: "⚡ Auto-Fill ID",
+          buyNowCta: "Buy Now!",
+          buyWithWalletBtn: "Buy with Wallet",
+          catalogSubMeta: "12 Games • 10 Apps • Per-Game/App IDs",
+          checkBtnLabel: "Check",
+          checkoutSubtitle: "Admin Payment Review • Account/ID Input",
+          currentWalletBalanceTitle: "Current Wallet Balance",
+          followFbLabel: "📘 Follow Us on Facebook",
+          footerSupportLabel: "💬 Help & Support",
+          footerTagline: "24/7 Instant Top-Up Service",
+          tabAll: "All",
+          tabApps: "Apps",
+          tabGames: "Games",
+          walletDeductTitle: "Wallet Deduction",
+          adminAccessRestrictedTitle: "Admin Access Restricted",
+          adminSignInRequired: "Sign in with the designated administrator account to access the Admin Dashboard.",
+          signInAsAdmin: "Sign In as Admin",
+          paymentAccountSettings: "Payment Account Settings",
+          maintenanceBannerMode: "Maintenance Banner Mode",
+          saveSettings: "Save Settings",
+          walletTopUpRequests: "Wallet Top-Up Requests",
+          pendingOrdersTitle: "Pending Orders",
+          completedOrdersTitle: "Completed Orders",
+          rejectedOrdersTitle: "Rejected Orders",
+          noTopUpRequests: "No Top-Up requests yet.",
+          noOrdersYet: "No orders yet.",
+          topUpAccountTitle: "KBZPay (KPay) Top-Up Account",
+          accountNameLabel: "Account Name",
+          minTopUpLabel: "Minimum 1,000 MMK",
+          totalTopUpLabel: "Total Top-Up",
+          pendingLabel: "Pending",
+          reviewedLabel: "Reviewed",
+          quickTopUpAmountLabel: "Quick Top-Up Amount",
+          topUpAmountLabel: "Top-Up Amount (MMK)",
+          submitTopUpRequest: "Submit Top-Up Request (.PNG)",
+          noPendingOrders: "No pending orders.",
+          noCompletedOrders: "No completed orders yet.",
+          noRejectedOrders: "No rejected orders.",
+          activeOrdersTabLabel: "My Orders",
+          archivedOrdersTabLabel: "Archived / Deleted",
+          noOrderHistory: "No order history yet.",
+          noArchivedOrders: "No archived or deleted orders.",
+          completedConfirmedNote: "✓ Confirmed by Admin (COMPLETED)",
+          rejectedOrderNote: "✕ Rejected (REJECTED)",
+          orderArchivedToast: "📦 Order archived.",
+          orderDeletedToast: "🗑️ Order deleted.",
+          orderRestoredToast: "↩️ Order restored.",
+          walletOrderSuccess: "Order placed and wallet balance deducted.",
+          topUpRequestSuccess: "✓ Top-Up request submitted. An admin will review it.",
+          topUpRejectedSuccess: "Top-Up request rejected.",
+          orderRejectedSuccess: "✕ Order rejected and wallet balance refunded.",
+          receiptReadyToast: "✓ PNG receipt added.",
+          signedOutToast: "Signed out.",
+          paymentSettingsSavedToast: "✓ Payment settings saved.",
+          newOrdersNotification: "🔔 {count} new order(s) received. Check the Admin Dashboard.",
+          adminGoogleLoginSuccess: "Admin Google sign-in successful.",
+          googleLoginSuccess: "Google sign-in successful.",
+          googleLoginNonAdmin: "This account is not the Admin account. Please select {email}.",
+          accountCreatedSuccess: "✓ Account created and signed in successfully.",
+          signInSuccess: "✓ Signed in successfully.",
+          vipPerksToast: "VIP Member Perks • 24/7 Fast Top-Up & Priority Review",
+          linkCopiedToast: "Link copied to clipboard!",
+          idAutoFilledToast: "⚡ {name} ID auto-filled!",
+          sampleIdToast: "Sample ID filled — replace it with your own ID.",
+          paymentSwitchedToast: "Payment method switched to {name}.",
+          copiedToast: "Copied: {value}",
+          promoClearedToast: "Promo code cleared.",
+          promoAppliedToast: "✓ Promo \"{code}\" applied!",
+          maintenanceBannerText: "⚠️ Store maintenance is in progress. Please contact KBZPay 09651983254 for assistance.",
+          archiveOrderBtn: "📦 Archive",
+          deleteOrderBtn: "🗑️ Delete",
+          restoreOrderBtn: "↩️ Restore",
+          noReviewedTopUps: "No reviewed top-ups yet.",
+          noPendingTopUps: "No pending top-ups.",
+          adminDashboardTitle: "Admin Dashboard",
+          accountSignInTitle: "Account Sign In",
+          signInInstructions: "Sign in with Google or Email/Password.",
+          continueWithGoogle: "Continue with Google",
+          emailOrPassword: "OR EMAIL / PASSWORD",
           banners: [
             { tag: "MLBB INSTANT TOP-UP", title: "Mobile Legends Diamonds & Weekly Diamond Pass", desc: "ID + Server ID with Admin Payment Review • KBZPay 09651983254" },
             { tag: "24/7 FAST DELIVERY", title: "PUBG UC, Free Fire & Genshin Crystals", desc: "Tailored game ID & server fields with 3-min verification" },
@@ -1372,7 +1537,7 @@
           approveSuccessMessage: '✓ อนุมัติคำสั่งซื้อแล้ว',
           headerSubtitle: "บริการเติมเกม MLBB และแอปพรีเมียมรวดเร็วทันใจตลอด 24 ชม...",
           currentBalanceLabel: "ยอดเงิน:",
-          completedStatusLabel: "✓ เสร็จสมบูรณ์",
+          completedStatusLabel: "✓ เสร็จสมบูรณ์ (COMPLETED)",
           rejectedStatusLabel: "✕ ถูกปฏิเสธ",
           pendingStatusLabel: "⏳ รอตรวจสอบ",
           completedRejectedTabLabel: "เสร็จสิ้น / ถูกปฏิเสธ",
@@ -1399,6 +1564,87 @@
           placeOrderBtn: "สั่งซื้อเลย",
           noAvailableText: "No available",
           nonRefundableWarning: "คำเตือน: ไม่สามารถขอคืนเงินได้หลังจากโอนเงินแล้ว ระบบจะยืนยันอัตโนมัติหรือปฏิเสธอัตโนมัติภายใน 3 นาที",
+          accountCheckTitle: "ตรวจสอบบัญชี / ชื่อผู้ใช้",
+          adminReviewBadge: "รอผู้ดูแลตรวจสอบ",
+          autoFillBtn: "⚡ กรอก ID อัตโนมัติ",
+          buyNowCta: "ซื้อเลย!",
+          buyWithWalletBtn: "ซื้อด้วย Wallet",
+          catalogSubMeta: "12 เกม • 10 แอป • ID แยกตามเกม/แอป",
+          checkBtnLabel: "ตรวจสอบ",
+          checkoutSubtitle: "ผู้ดูแลตรวจสอบการชำระเงิน • กรอกบัญชี/ID",
+          currentWalletBalanceTitle: "ยอดเงิน Wallet ปัจจุบัน",
+          followFbLabel: "📘 ติดตามเราบน Facebook",
+          footerSupportLabel: "💬 ช่วยเหลือและสนับสนุน",
+          footerTagline: "บริการเติมเงินทันที 24/7",
+          tabAll: "ทั้งหมด",
+          tabApps: "แอป",
+          tabGames: "เกม",
+          walletDeductTitle: "ยอดหักจาก Wallet",
+          adminAccessRestrictedTitle: "จำกัดสิทธิ์ผู้ดูแล",
+          adminSignInRequired: "เข้าสู่ระบบด้วยบัญชีผู้ดูแลที่กำหนดเพื่อเปิด Admin Dashboard",
+          signInAsAdmin: "เข้าสู่ระบบในฐานะผู้ดูแล",
+          paymentAccountSettings: "ตั้งค่าบัญชีชำระเงิน",
+          maintenanceBannerMode: "โหมดแบนเนอร์ปิดปรับปรุง",
+          saveSettings: "บันทึกการตั้งค่า",
+          walletTopUpRequests: "คำขอเติมเงิน Wallet",
+          pendingOrdersTitle: "คำสั่งซื้อที่รอดำเนินการ",
+          completedOrdersTitle: "คำสั่งซื้อที่เสร็จสมบูรณ์",
+          rejectedOrdersTitle: "คำสั่งซื้อที่ถูกปฏิเสธ",
+          noTopUpRequests: "ยังไม่มีคำขอเติมเงิน",
+          noOrdersYet: "ยังไม่มีคำสั่งซื้อ",
+          topUpAccountTitle: "บัญชีเติมเงิน KBZPay (KPay)",
+          accountNameLabel: "ชื่อบัญชี",
+          minTopUpLabel: "ขั้นต่ำ 1,000 MMK",
+          totalTopUpLabel: "ยอดเติมเงินทั้งหมด",
+          pendingLabel: "รอดำเนินการ",
+          reviewedLabel: "ตรวจสอบแล้ว",
+          quickTopUpAmountLabel: "จำนวนเติมเงินด่วน",
+          topUpAmountLabel: "จำนวนเงินเติม (MMK)",
+          submitTopUpRequest: "ส่งคำขอเติมเงิน (.PNG)",
+          noPendingOrders: "ไม่มีคำสั่งซื้อที่รอดำเนินการ",
+          noCompletedOrders: "ยังไม่มีคำสั่งซื้อที่เสร็จสมบูรณ์",
+          noRejectedOrders: "ไม่มีคำสั่งซื้อที่ถูกปฏิเสธ",
+          activeOrdersTabLabel: "คำสั่งซื้อของฉัน",
+          archivedOrdersTabLabel: "เก็บ/ลบแล้ว",
+          noOrderHistory: "ยังไม่มีประวัติคำสั่งซื้อ",
+          noArchivedOrders: "ไม่มีรายการที่เก็บหรือลบ",
+          completedConfirmedNote: "✓ ผู้ดูแลยืนยันแล้ว (COMPLETED)",
+          rejectedOrderNote: "✕ ถูกปฏิเสธ (REJECTED)",
+          orderArchivedToast: "📦 เก็บคำสั่งซื้อแล้ว",
+          orderDeletedToast: "🗑️ ลบคำสั่งซื้อแล้ว",
+          orderRestoredToast: "↩️ กู้คืนคำสั่งซื้อแล้ว",
+          walletOrderSuccess: "ส่งคำสั่งซื้อแล้วและหักยอด Wallet แล้ว",
+          topUpRequestSuccess: "✓ ส่งคำขอเติมเงินแล้ว ผู้ดูแลจะตรวจสอบ",
+          topUpRejectedSuccess: "คำขอเติมเงินถูกปฏิเสธ",
+          orderRejectedSuccess: "✕ ปฏิเสธคำสั่งซื้อและคืนเงินเข้า Wallet แล้ว",
+          receiptReadyToast: "✓ เพิ่มรูปใบเสร็จ PNG แล้ว",
+          signedOutToast: "ออกจากระบบแล้ว",
+          paymentSettingsSavedToast: "✓ บันทึกการตั้งค่าการชำระเงินแล้ว",
+          newOrdersNotification: "🔔 มีคำสั่งซื้อใหม่ {count} รายการ โปรดตรวจสอบใน Admin Dashboard",
+          adminGoogleLoginSuccess: "เข้าสู่ระบบ Google สำหรับผู้ดูแลสำเร็จ",
+          googleLoginSuccess: "เข้าสู่ระบบ Google สำเร็จ",
+          googleLoginNonAdmin: "บัญชีนี้ไม่ใช่บัญชีผู้ดูแล โปรดเลือก {email}",
+          accountCreatedSuccess: "✓ สร้างบัญชีและเข้าสู่ระบบสำเร็จ",
+          signInSuccess: "✓ เข้าสู่ระบบสำเร็จ",
+          vipPerksToast: "สิทธิพิเศษ VIP • เติมเงินรวดเร็ว 24/7 และตรวจสอบก่อน",
+          linkCopiedToast: "คัดลอกลิงก์แล้ว!",
+          idAutoFilledToast: "⚡ กรอก ID ของ {name} อัตโนมัติแล้ว!",
+          sampleIdToast: "กรอก ID ตัวอย่างแล้ว — โปรดเปลี่ยนเป็น ID ของคุณ",
+          paymentSwitchedToast: "เปลี่ยนวิธีชำระเงินเป็น {name} แล้ว",
+          copiedToast: "คัดลอกแล้ว: {value}",
+          promoClearedToast: "ล้างรหัสโปรโมชันแล้ว",
+          promoAppliedToast: "✓ ใช้โปรโมชัน \"{code}\" แล้ว!",
+          maintenanceBannerText: "⚠️ ร้านค้ากำลังปิดปรับปรุงชั่วคราว โปรดติดต่อ KBZPay 09651983254",
+          archiveOrderBtn: "📦 เก็บถาวร",
+          deleteOrderBtn: "🗑️ ลบ",
+          restoreOrderBtn: "↩️ กู้คืน",
+          noReviewedTopUps: "ยังไม่มีรายการเติมเงินที่ตรวจสอบแล้ว",
+          noPendingTopUps: "ไม่มีรายการเติมเงินที่รอดำเนินการ",
+          adminDashboardTitle: "แดชบอร์ดผู้ดูแล",
+          accountSignInTitle: "เข้าสู่ระบบบัญชี",
+          signInInstructions: "เข้าสู่ระบบด้วย Google หรือ Email/Password",
+          continueWithGoogle: "ดำเนินการต่อด้วย Google",
+          emailOrPassword: "หรือ EMAIL / PASSWORD",
           banners: [
             { tag: "MLBB INSTANT TOP-UP", title: "Mobile Legends เพชรและวีคลี่พาส", desc: "ID + Server ID • KBZPay 09651983254" },
             { tag: "24/7 FAST DELIVERY", title: "PUBG UC, Free Fire และ Genshin Crystals", desc: "ตรวจสอบอัตโนมัติภายใน 3 นาที" },
@@ -1413,7 +1659,7 @@
           approveSuccessMessage: '✓ 订单已批准。',
           headerSubtitle: "MLBB 与热门游戏/数字会员快速充值服务...",
           currentBalanceLabel: "余额:",
-          completedStatusLabel: "✓ 已完成",
+          completedStatusLabel: "✓ 已完成 (COMPLETED)",
           rejectedStatusLabel: "✕ 已拒绝",
           pendingStatusLabel: "⏳ 待审核",
           completedRejectedTabLabel: "已完成 / 已拒绝",
@@ -1440,6 +1686,87 @@
           placeOrderBtn: "立即购买",
           noAvailableText: "No available",
           nonRefundableWarning: "温馨提示：转账完成后恕不退款。订单将在 3 分钟内自动确认或自动驳回。",
+          accountCheckTitle: "账户 / 用户名检查",
+          adminReviewBadge: "管理员审核",
+          autoFillBtn: "⚡ 自动填写 ID",
+          buyNowCta: "立即购买！",
+          buyWithWalletBtn: "使用钱包购买",
+          catalogSubMeta: "12 款游戏 • 10 个应用 • 独立账号 ID",
+          checkBtnLabel: "检查",
+          checkoutSubtitle: "管理员付款审核 • 账户/ID 输入",
+          currentWalletBalanceTitle: "当前钱包余额",
+          followFbLabel: "📘 在 Facebook 关注我们",
+          footerSupportLabel: "💬 帮助与支持",
+          footerTagline: "24/7 即时充值服务",
+          tabAll: "全部",
+          tabApps: "应用",
+          tabGames: "游戏",
+          walletDeductTitle: "钱包扣款金额",
+          adminAccessRestrictedTitle: "管理员访问受限",
+          adminSignInRequired: "请使用指定管理员账户登录以访问管理后台。",
+          signInAsAdmin: "以管理员身份登录",
+          paymentAccountSettings: "付款账户设置",
+          maintenanceBannerMode: "维护公告模式",
+          saveSettings: "保存设置",
+          walletTopUpRequests: "钱包充值请求",
+          pendingOrdersTitle: "待处理订单",
+          completedOrdersTitle: "已完成订单",
+          rejectedOrdersTitle: "已拒绝订单",
+          noTopUpRequests: "暂无充值请求。",
+          noOrdersYet: "暂无订单。",
+          topUpAccountTitle: "KBZPay (KPay) 充值账户",
+          accountNameLabel: "账户名称",
+          minTopUpLabel: "最低 1,000 MMK",
+          totalTopUpLabel: "累计充值",
+          pendingLabel: "待处理",
+          reviewedLabel: "已审核",
+          quickTopUpAmountLabel: "快捷充值金额",
+          topUpAmountLabel: "充值金额 (MMK)",
+          submitTopUpRequest: "提交充值请求 (.PNG)",
+          noPendingOrders: "没有待处理订单。",
+          noCompletedOrders: "暂无已完成订单。",
+          noRejectedOrders: "没有已拒绝订单。",
+          activeOrdersTabLabel: "我的订单",
+          archivedOrdersTabLabel: "已归档 / 已删除",
+          noOrderHistory: "暂无订单记录。",
+          noArchivedOrders: "没有已归档或删除的订单。",
+          completedConfirmedNote: "✓ 管理员已确认 (COMPLETED)",
+          rejectedOrderNote: "✕ 已拒绝 (REJECTED)",
+          orderArchivedToast: "📦 订单已归档。",
+          orderDeletedToast: "🗑️ 订单已删除。",
+          orderRestoredToast: "↩️ 订单已恢复。",
+          walletOrderSuccess: "订单已提交，钱包余额已扣除。",
+          topUpRequestSuccess: "✓ 充值请求已提交，管理员将进行审核。",
+          topUpRejectedSuccess: "充值请求已被拒绝。",
+          orderRejectedSuccess: "✕ 订单已拒绝，金额已退回钱包。",
+          receiptReadyToast: "✓ PNG 收据图片已添加。",
+          signedOutToast: "已退出登录。",
+          paymentSettingsSavedToast: "✓ 付款设置已保存。",
+          newOrdersNotification: "🔔 收到 {count} 个新订单，请查看管理后台。",
+          adminGoogleLoginSuccess: "管理员 Google 登录成功。",
+          googleLoginSuccess: "Google 登录成功。",
+          googleLoginNonAdmin: "此账户不是管理员账户。请选择 {email}。",
+          accountCreatedSuccess: "✓ 账户创建并登录成功。",
+          signInSuccess: "✓ 登录成功。",
+          vipPerksToast: "VIP 会员权益 • 24/7 快速充值与优先审核",
+          linkCopiedToast: "链接已复制！",
+          idAutoFilledToast: "⚡ 已自动填写 {name} ID！",
+          sampleIdToast: "已填写示例 ID — 请替换为您自己的 ID。",
+          paymentSwitchedToast: "付款方式已切换为 {name}。",
+          copiedToast: "已复制：{value}",
+          promoClearedToast: "优惠码已清除。",
+          promoAppliedToast: "✓ 已使用优惠码 \"{code}\"！",
+          maintenanceBannerText: "⚠️ 商店系统正在维护中。如需帮助，请联系 KBZPay 09651983254。",
+          archiveOrderBtn: "📦 归档",
+          deleteOrderBtn: "🗑️ 删除",
+          restoreOrderBtn: "↩️ 恢复",
+          noReviewedTopUps: "暂无已审核的充值记录。",
+          noPendingTopUps: "没有待处理的充值。",
+          adminDashboardTitle: "管理后台",
+          accountSignInTitle: "账户登录",
+          signInInstructions: "使用 Google 或电子邮件/密码登录。",
+          continueWithGoogle: "使用 Google 继续",
+          emailOrPassword: "或使用邮箱 / 密码",
           banners: [
             { tag: "MLBB INSTANT TOP-UP", title: "Mobile Legends 钻石与周卡秒充", desc: "ID + Server ID • KBZPay 09651983254" },
             { tag: "24/7 FAST DELIVERY", title: "PUBG UC、Free Fire 与原神创世结晶", desc: "3 分钟自动核验" },
@@ -1454,7 +1781,7 @@
           approveSuccessMessage: '✓ 注文を承認しました。',
           headerSubtitle: "MLBB・人気ゲーム・デジタルアプリを24時間素早くチャージ...",
           currentBalanceLabel: "残高:",
-          completedStatusLabel: "✓ 完了",
+          completedStatusLabel: "✓ 完了 (COMPLETED)",
           rejectedStatusLabel: "✕ 却下",
           pendingStatusLabel: "⏳ 確認待ち",
           completedRejectedTabLabel: "完了 / 却下",
@@ -1481,6 +1808,87 @@
           placeOrderBtn: "今すぐ注文する",
           noAvailableText: "No available",
           nonRefundableWarning: "ご注意：送金完了後の返金はいたしかねます。3分以内に自動承認または自動却下されます。",
+          accountCheckTitle: "アカウント / ユーザー名の確認",
+          adminReviewBadge: "管理者による確認",
+          autoFillBtn: "⚡ IDを自動入力",
+          buyNowCta: "今すぐ購入！",
+          buyWithWalletBtn: "ウォレットで購入",
+          catalogSubMeta: "ゲーム12種 • アプリ10種 • 個別ID入力",
+          checkBtnLabel: "確認",
+          checkoutSubtitle: "管理者による支払い確認 • アカウント/ID入力",
+          currentWalletBalanceTitle: "現在のウォレット残高",
+          followFbLabel: "📘 Facebookをフォロー",
+          footerSupportLabel: "💬 ヘルプ＆サポート",
+          footerTagline: "24時間年中無休の即時チャージ",
+          tabAll: "すべて",
+          tabApps: "アプリ",
+          tabGames: "ゲーム",
+          walletDeductTitle: "ウォレットからの引き落とし",
+          adminAccessRestrictedTitle: "管理者アクセス制限",
+          adminSignInRequired: "管理ダッシュボードには指定された管理者アカウントでログインしてください。",
+          signInAsAdmin: "管理者としてログイン",
+          paymentAccountSettings: "支払いアカウント設定",
+          maintenanceBannerMode: "メンテナンスバナー",
+          saveSettings: "設定を保存",
+          walletTopUpRequests: "ウォレットチャージ申請",
+          pendingOrdersTitle: "保留中の注文",
+          completedOrdersTitle: "完了した注文",
+          rejectedOrdersTitle: "拒否された注文",
+          noTopUpRequests: "チャージ申請はありません。",
+          noOrdersYet: "注文はありません。",
+          topUpAccountTitle: "KBZPay (KPay) チャージ口座",
+          accountNameLabel: "口座名義",
+          minTopUpLabel: "最低 1,000 MMK",
+          totalTopUpLabel: "チャージ合計",
+          pendingLabel: "保留中",
+          reviewedLabel: "確認済み",
+          quickTopUpAmountLabel: "クイックチャージ金額",
+          topUpAmountLabel: "チャージ金額 (MMK)",
+          submitTopUpRequest: "チャージ申請を送信 (.PNG)",
+          noPendingOrders: "保留中の注文はありません。",
+          noCompletedOrders: "完了した注文はまだありません。",
+          noRejectedOrders: "拒否された注文はありません。",
+          activeOrdersTabLabel: "注文履歴",
+          archivedOrdersTabLabel: "アーカイブ / 削除済み",
+          noOrderHistory: "注文履歴はありません。",
+          noArchivedOrders: "アーカイブまたは削除された注文はありません。",
+          completedConfirmedNote: "✓ 管理者が確認済み (COMPLETED)",
+          rejectedOrderNote: "✕ 拒否されました (REJECTED)",
+          orderArchivedToast: "📦 注文をアーカイブしました。",
+          orderDeletedToast: "🗑️ 注文を削除しました。",
+          orderRestoredToast: "↩️ 注文を復元しました。",
+          walletOrderSuccess: "注文を送信し、ウォレット残高を差し引きました。",
+          topUpRequestSuccess: "✓ チャージ申請を送信しました。管理者が確認します。",
+          topUpRejectedSuccess: "チャージ申請は拒否されました。",
+          orderRejectedSuccess: "✕ 注文を拒否し、金額をウォレットに返金しました。",
+          receiptReadyToast: "✓ PNG領収書画像を追加しました。",
+          signedOutToast: "ログアウトしました。",
+          paymentSettingsSavedToast: "✓ 支払い設定を保存しました。",
+          newOrdersNotification: "🔔 新しい注文が {count} 件届きました。管理画面を確認してください。",
+          adminGoogleLoginSuccess: "管理者 Google ログインに成功しました。",
+          googleLoginSuccess: "Google ログインに成功しました。",
+          googleLoginNonAdmin: "このアカウントは管理者アカウントではありません。{email} を選択してください。",
+          accountCreatedSuccess: "✓ アカウントを作成してログインしました。",
+          signInSuccess: "✓ ログインしました。",
+          vipPerksToast: "VIP特典 • 24時間チャージと優先確認",
+          linkCopiedToast: "リンクをコピーしました！",
+          idAutoFilledToast: "⚡ {name} IDを自動入力しました！",
+          sampleIdToast: "サンプルIDを入力しました — ご自身のIDに変更してください。",
+          paymentSwitchedToast: "支払い方法を {name} に変更しました。",
+          copiedToast: "コピーしました: {value}",
+          promoClearedToast: "プロモーションコードをクリアしました。",
+          promoAppliedToast: "✓ プロモーション \"{code}\" を適用しました！",
+          maintenanceBannerText: "⚠️ ストアはメンテナンス中です。サポートは KBZPay 09651983254 までご連絡ください。",
+          archiveOrderBtn: "📦 アーカイブ",
+          deleteOrderBtn: "🗑️ 削除",
+          restoreOrderBtn: "↩️ 復元",
+          noReviewedTopUps: "確認済みのチャージはありません。",
+          noPendingTopUps: "保留中のチャージはありません。",
+          adminDashboardTitle: "管理ダッシュボード",
+          accountSignInTitle: "アカウントログイン",
+          signInInstructions: "Google またはメールアドレス/パスワードでログインしてください。",
+          continueWithGoogle: "Googleで続行",
+          emailOrPassword: "またはメール / パスワード",
           banners: [
             { tag: "MLBB INSTANT TOP-UP", title: "Mobile Legends ダイヤ＆週刊パス", desc: "ID + Server ID • KBZPay 09651983254" },
             { tag: "24/7 FAST DELIVERY", title: "PUBG UC・原神・Free Fire チャージ", desc: "3分以内で自動処理" },
@@ -1495,7 +1903,7 @@
           approveSuccessMessage: '✓ 주문이 승인되었습니다.',
           headerSubtitle: "MLBB 및 인기 게임/앱 24시간 빠른 충전 서비스...",
           currentBalanceLabel: "잔액:",
-          completedStatusLabel: "✓ 완료됨",
+          completedStatusLabel: "✓ 완료됨 (COMPLETED)",
           rejectedStatusLabel: "✕ 거절됨",
           pendingStatusLabel: "⏳ 검토 중",
           completedRejectedTabLabel: "완료 / 거절됨",
@@ -1522,6 +1930,87 @@
           placeOrderBtn: "바로 주문하기",
           noAvailableText: "No available",
           nonRefundableWarning: "안내: 이체 완료 후 환불이 불가합니다. 3분 이내 자동 승인 또는 자동 거절됩니다.",
+          accountCheckTitle: "계정 / 사용자 이름 확인",
+          adminReviewBadge: "관리자 결제 검토",
+          autoFillBtn: "⚡ ID 자동 입력",
+          buyNowCta: "지금 구매!",
+          buyWithWalletBtn: "Wallet으로 구매",
+          catalogSubMeta: "게임 12개 • 앱 10개 • 게임/앱별 ID",
+          checkBtnLabel: "확인",
+          checkoutSubtitle: "관리자 결제 검토 • 계정/ID 입력",
+          currentWalletBalanceTitle: "현재 Wallet 잔액",
+          followFbLabel: "📘 Facebook 팔로우",
+          footerSupportLabel: "💬 도움말 및 지원",
+          footerTagline: "24시간 즉시 충전 서비스",
+          tabAll: "전체",
+          tabApps: "앱",
+          tabGames: "게임",
+          walletDeductTitle: "Wallet 차감 금액",
+          adminAccessRestrictedTitle: "관리자 접근 제한",
+          adminSignInRequired: "관리자 대시보드에 접근하려면 지정된 관리자 계정으로 로그인하세요.",
+          signInAsAdmin: "관리자로 로그인",
+          paymentAccountSettings: "결제 계정 설정",
+          maintenanceBannerMode: "점검 배너 모드",
+          saveSettings: "설정 저장",
+          walletTopUpRequests: "Wallet 충전 요청",
+          pendingOrdersTitle: "대기 중인 주문",
+          completedOrdersTitle: "완료된 주문",
+          rejectedOrdersTitle: "거절된 주문",
+          noTopUpRequests: "충전 요청이 없습니다.",
+          noOrdersYet: "주문이 없습니다.",
+          topUpAccountTitle: "KBZPay (KPay) 충전 계정",
+          accountNameLabel: "계정 이름",
+          minTopUpLabel: "최소 1,000 MMK",
+          totalTopUpLabel: "총 충전액",
+          pendingLabel: "대기 중",
+          reviewedLabel: "검토 완료",
+          quickTopUpAmountLabel: "빠른 충전 금액",
+          topUpAmountLabel: "충전 금액 (MMK)",
+          submitTopUpRequest: "충전 요청 제출 (.PNG)",
+          noPendingOrders: "대기 중인 주문이 없습니다.",
+          noCompletedOrders: "완료된 주문이 아직 없습니다.",
+          noRejectedOrders: "거절된 주문이 없습니다.",
+          activeOrdersTabLabel: "내 주문",
+          archivedOrdersTabLabel: "보관 / 삭제됨",
+          noOrderHistory: "주문 내역이 없습니다.",
+          noArchivedOrders: "보관되거나 삭제된 주문이 없습니다.",
+          completedConfirmedNote: "✓ 관리자가 확인함 (COMPLETED)",
+          rejectedOrderNote: "✕ 거절됨 (REJECTED)",
+          orderArchivedToast: "📦 주문을 보관했습니다.",
+          orderDeletedToast: "🗑️ 주문을 삭제했습니다.",
+          orderRestoredToast: "↩️ 주문을 복원했습니다.",
+          walletOrderSuccess: "주문이 접수되었고 Wallet 잔액이 차감되었습니다.",
+          topUpRequestSuccess: "✓ 충전 요청이 제출되었습니다. 관리자가 검토합니다.",
+          topUpRejectedSuccess: "충전 요청이 거절되었습니다.",
+          orderRejectedSuccess: "✕ 주문이 거절되었고 금액이 Wallet으로 환불되었습니다.",
+          receiptReadyToast: "✓ PNG 영수증 이미지가 추가되었습니다.",
+          signedOutToast: "로그아웃되었습니다.",
+          paymentSettingsSavedToast: "✓ 결제 설정이 저장되었습니다.",
+          newOrdersNotification: "🔔 새 주문 {count}건이 접수되었습니다. 관리자 대시보드를 확인하세요.",
+          adminGoogleLoginSuccess: "관리자 Google 로그인이 완료되었습니다.",
+          googleLoginSuccess: "Google 로그인이 완료되었습니다.",
+          googleLoginNonAdmin: "이 계정은 관리자 계정이 아닙니다. {email}을(를) 선택하세요.",
+          accountCreatedSuccess: "✓ 계정 생성 및 로그인이 완료되었습니다.",
+          signInSuccess: "✓ 로그인되었습니다.",
+          vipPerksToast: "VIP 회원 혜택 • 24/7 빠른 충전 및 우선 검토",
+          linkCopiedToast: "링크가 복사되었습니다!",
+          idAutoFilledToast: "⚡ {name} ID가 자동 입력되었습니다!",
+          sampleIdToast: "샘플 ID가 입력되었습니다 — 본인의 ID로 변경하세요.",
+          paymentSwitchedToast: "결제 수단이 {name}(으)로 변경되었습니다.",
+          copiedToast: "복사됨: {value}",
+          promoClearedToast: "프로모션 코드가 삭제되었습니다.",
+          promoAppliedToast: "✓ 프로모션 \"{code}\"이 적용되었습니다!",
+          maintenanceBannerText: "⚠️ 스토어 시스템 점검 중입니다. 도움이 필요하면 KBZPay 09651983254로 문의하세요.",
+          archiveOrderBtn: "📦 보관",
+          deleteOrderBtn: "🗑️ 삭제",
+          restoreOrderBtn: "↩️ 복원",
+          noReviewedTopUps: "검토된 충전 내역이 없습니다.",
+          noPendingTopUps: "대기 중인 충전이 없습니다.",
+          adminDashboardTitle: "관리자 대시보드",
+          accountSignInTitle: "계정 로그인",
+          signInInstructions: "Google 또는 이메일/비밀번호로 로그인하세요.",
+          continueWithGoogle: "Google로 계속하기",
+          emailOrPassword: "또는 이메일 / 비밀번호",
           banners: [
             { tag: "MLBB INSTANT TOP-UP", title: "모바일 레전드 다이아몬드 & 주간 패스", desc: "ID + Server ID • KBZPay 09651983254" },
             { tag: "24/7 FAST DELIVERY", title: "PUBG UC, 원신 & 프리파이어 충전", desc: "3분 이내 자동 확인" },
@@ -2147,9 +2636,10 @@
 
       function isPngFile(file) {
         if (!file) return false;
-        const typeOk = (file.type || "").toLowerCase() === "image/png";
-        const nameOk = (file.name || "").toLowerCase().endsWith(".png");
-        return typeOk || nameOk;
+        const type = String(file.type || "").toLowerCase();
+        const typeOk = !type || type === "image/png";
+        const nameOk = String(file.name || "").toLowerCase().endsWith(".png");
+        return typeOk && nameOk;
       }
 
       let toastTimer = null;
@@ -2512,6 +3002,14 @@
         return { basePrice, discount, total };
       }
 
+      function getEnglishAccountHelper(item) {
+        const primary = item.primaryLabel || "Account ID";
+        const zone = item.zoneLabel || "Server ID";
+        return item.requiresZone
+          ? `Enter the correct ${primary} and ${zone}.`
+          : `Enter the correct ${primary}.`;
+      }
+
       function renderCheckout() {
         const item = getSelectedItem();
         if (!item.packages.some((p) => p.id === state.selectedPackageId)) {
@@ -2531,7 +3029,7 @@
         const lookupGameName = document.getElementById("accountLookupGameName");
         if (lookupGameName) lookupGameName.textContent = `${item.fullName} (${item.type === "games" ? "Game" : "App"})`;
         const lookupStatus = document.getElementById("accountLookupStatus");
-        if (lookupStatus) lookupStatus.textContent = "ID ထည့်ပြီး စစ်ဆေးမည်ကို နှိပ်ပါ။";
+        if (lookupStatus) lookupStatus.textContent = state.lang === "mm" ? "ID ထည့်ပြီး စစ်ဆေးမည်ကို နှိပ်ပါ။" : "Enter the ID and select Check. This checks the ID format only unless a verification API is connected.";
 
         const badgeEl = document.getElementById("dynamicAccountBadge");
         const primaryLabelEl = document.getElementById("orderPrimaryIdLabel");
@@ -2544,7 +3042,7 @@
 
         primaryLabelEl.textContent = item.primaryLabel;
         primaryInputEl.setAttribute("placeholder", item.primaryPlaceholder);
-        helperEl.textContent = item.helperText;
+        helperEl.textContent = state.lang === "mm" ? item.helperText : getEnglishAccountHelper(item);
 
         if (item.requiresZone) {
           badgeEl.textContent = `${item.name} ID + ${item.zoneLabel.split(" ")[0]}`;
@@ -2712,12 +3210,12 @@
 
         if (!file) return;
         if (!isPngFile(file)) {
-          showToast("ကျေးဇူးပြု၍ .PNG ဖိုင်ကိုသာ ရွေးချယ်ပါ (PNG receipt required)။");
+          showToast("Please select a valid PNG receipt image.");
           document.getElementById("orderReceiptFileInput").value = "";
           return;
         }
         if (file.size > 5 * 1024 * 1024) {
-          showToast("PNG ဖိုင်အရွယ်အစား 5MB ထက် မကျော်ရပါ။");
+          showToast("The PNG file must be 5 MB or smaller.");
           document.getElementById("orderReceiptFileInput").value = "";
           return;
         }
@@ -2736,7 +3234,7 @@
           previewImg.src = pendingReceiptDataUrl;
           metaEl.textContent = `${pendingReceiptFileName} • ${pendingReceiptSizeKb} KB`;
           previewBox.classList.remove("hidden");
-          showToast("✓ PNG ပြေစာပုံ ထည့်သွင်းပြီးပါပြီ။");
+          showToast(t("receiptReadyToast"));
         };
         reader.readAsDataURL(file);
       }
@@ -2759,13 +3257,12 @@
 
       async function uploadOrderReceiptToStorage(orderId, dataUrl, fileName) {
         if (!dataUrl || !String(dataUrl).startsWith("data:")) return "";
-        if (!auraDb || !auraDb.storage) return "";
+        if (!auraStorage) return "";
         try {
-          const storage = auraDb.storage();
           const uid = (auraFirebaseUser && auraFirebaseUser.uid) || "guest";
           const safeName = String(fileName || "receipt.png").replace(/[^a-zA-Z0-9._-]/g, "_");
-          const ref = storage.ref(`receipts/${uid}/${orderId}_${safeName}`);
-          await ref.putString(dataUrl, "data_url");
+          const ref = auraStorage.ref(`receipts/${uid}/${orderId}_${safeName}`);
+          await ref.putString(dataUrl, "data_url", { contentType: "image/png" });
           return await ref.getDownloadURL();
         } catch (err) {
           console.warn("AURA receipt upload fallback:", err);
@@ -2775,11 +3272,11 @@
 
       async function handlePlaceOrder() {
         if (state.user && state.user.suspended) {
-          showToast("သင့်အကောင့်ကို ခေတ္တဆိုင်းငံ့ထားပါသည်။ Admin နှင့် ဆက်သွယ်ပါ။");
+          showToast("Your account is temporarily suspended. Please contact the administrator.");
           return;
         }
         if (!auraFirebaseUser || !auraDb) {
-          showToast("Wallet ဖြင့် ဝယ်ယူရန် အကောင့်ဝင်ပါ (Sign in required)။");
+          showToast("Please sign in before purchasing with your wallet.");
           openAccountProfileModal();
           return;
         }
@@ -2790,12 +3287,12 @@
         const zoneId = item.requiresZone ? document.getElementById("orderZoneIdInput").value.trim() : "";
 
         if (!primaryId) {
-          showToast(`ကျေးဇူးပြု၍ ${item.primaryLabel} ထည့်သွင်းပါ။`);
+          showToast(`Please enter your ${item.primaryLabel}.`);
           document.getElementById("orderPrimaryIdInput").focus();
           return;
         }
         if (item.requiresZone && !zoneId) {
-          showToast(`ကျေးဇူးပြု၍ ${item.zoneLabel} ထည့်သွင်းပါ။`);
+          showToast(`Please enter your ${item.zoneLabel}.`);
           document.getElementById("orderZoneIdInput").focus();
           return;
         }
@@ -2871,16 +3368,16 @@
           state.orders = [newOrder].concat(state.orders.filter((o) => o.id !== orderId));
           saveState();
           renderHeader();
-          showToast("Wallet မှ ငွေဖြတ်ပြီး Order တင်ပြီးပါပြီ။");
+          showToast(t("walletOrderSuccess"));
           openVoucherModal(orderId);
         } catch (err) {
           if (err && err.message === "INSUFFICIENT_WALLET_BALANCE") {
-            showToast("Wallet Balance မလုံလောက်ပါ။ Top-Up အရင်လုပ်ပါ။");
+            showToast("Insufficient wallet balance. Please top up your wallet first.");
             openWalletTopUpModal("topup");
             return;
           }
           console.error("AURA Wallet checkout:", err);
-          showToast("Order တင်ခြင်း မအောင်မြင်ပါ: " + (err.message || "Unknown error"));
+          showToast("Order submission failed: " + (err.code || err.message || "Unknown error"));
         }
       }
 
@@ -2935,8 +3432,8 @@
               <div class="text-right text-purple-200/80">${escapeHtml(order.date)}</div>
             </div>
 
-            ${statusDisp.code === "COMPLETED" ? `<div class="rounded-xl border border-emerald-400/35 bg-emerald-500/15 p-2.5 text-[11px] font-bold text-emerald-200">✓ Admin အတည်ပြုပြီး (CONFIRMED)</div>` : ""}
-            ${statusDisp.code === "REJECTED" ? `<div class="rounded-xl border border-rose-400/35 bg-rose-500/15 p-2.5 text-[11px] font-bold text-rose-200">✕ ပယ်ချထားပါသည် (REJECTED)${order.rejectReason ? `: ${escapeHtml(order.rejectReason)}` : ""}</div>` : ""}
+            ${statusDisp.code === "COMPLETED" ? `<div class="rounded-xl border border-emerald-400/35 bg-emerald-500/15 p-2.5 text-[11px] font-bold text-emerald-200">${t("completedConfirmedNote")}</div>` : ""}
+            ${statusDisp.code === "REJECTED" ? `<div class="rounded-xl border border-rose-400/35 bg-rose-500/15 p-2.5 text-[11px] font-bold text-rose-200">${t("rejectedOrderNote")}${order.rejectReason ? `: ${escapeHtml(order.rejectReason)}` : ""}</div>` : ""}
 
             ${receiptSrc ? `<div class="pt-2 border-t border-purple-400/15 space-y-1.5">
               <div class="text-[11px] font-bold text-purple-200/80">Uploaded PNG Receipt (${escapeHtml(order.receiptFileName || "receipt.png")}):</div>
@@ -2947,9 +3444,9 @@
           <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" id="printVoucherBtn" class="aura-login-gradient flex-1 rounded-xl py-2.5 text-xs font-extrabold text-white">🖨️ Print / Save PDF</button>
             ${!isVaulted
-              ? `<button type="button" id="voucherArchiveOrderBtn" data-order-id="${escapeHtml(order.id)}" class="aura-pill rounded-xl px-3.5 py-2.5 text-xs font-extrabold text-amber-200">📦 သိမ်း (Archive)</button>
-                 <button type="button" id="voucherDeleteOrderBtn" data-order-id="${escapeHtml(order.id)}" class="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-xs font-extrabold text-rose-200 hover:bg-rose-500/25">🗑️ ဖျက် (Delete)</button>`
-              : `<button type="button" id="voucherRestoreOrderBtn" data-order-id="${escapeHtml(order.id)}" class="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/25">↩️ ပြန်ယူမည် (Restore)</button>`}
+              ? `<button type="button" id="voucherArchiveOrderBtn" data-order-id="${escapeHtml(order.id)}" class="aura-pill rounded-xl px-3.5 py-2.5 text-xs font-extrabold text-amber-200">${t("archiveOrderBtn")}</button>
+                 <button type="button" id="voucherDeleteOrderBtn" data-order-id="${escapeHtml(order.id)}" class="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-xs font-extrabold text-rose-200 hover:bg-rose-500/25">${t("deleteOrderBtn")}</button>`
+              : `<button type="button" id="voucherRestoreOrderBtn" data-order-id="${escapeHtml(order.id)}" class="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/25">${t("restoreOrderBtn")}</button>`}
             <button type="button" id="closeVoucherModalBtn" class="aura-pill rounded-xl px-4 py-2.5 text-xs font-bold text-white">Done</button>
           </div>
         `;
@@ -2962,7 +3459,7 @@
         if (archiveBtn) {
           archiveBtn.addEventListener("click", () => {
             archiveOrDeleteOrderRecord(archiveBtn.getAttribute("data-order-id"), "ARCHIVE");
-            showToast("📦 Order ကို သိမ်းဆည်းပြီးပါပြီ။");
+            showToast(t("orderArchivedToast"));
             openOrdersHistoryModal();
           });
         }
@@ -2970,7 +3467,7 @@
         if (delBtn) {
           delBtn.addEventListener("click", () => {
             archiveOrDeleteOrderRecord(delBtn.getAttribute("data-order-id"), "DELETE");
-            showToast("🗑️ Order ကို ဖျက်လိုက်ပါပြီ (Archived/Deleted Vault မှာ ပြန်ကြည့်နိုင်ပါသည်)။");
+            showToast(t("orderDeletedToast"));
             openOrdersHistoryModal();
           });
         }
@@ -2978,7 +3475,7 @@
         if (restoreBtn) {
           restoreBtn.addEventListener("click", () => {
             restoreOrderFromVault(restoreBtn.getAttribute("data-order-id"));
-            showToast("↩️ Order ကို ပြန်လည်ထည့်သွင်းပြီးပါပြီ။");
+            showToast(t("orderRestoredToast"));
             openOrdersHistoryModal();
           });
         }
@@ -2990,7 +3487,7 @@
 
         const rowsHtml = !list.length
           ? `<div class="rounded-2xl border border-purple-400/20 bg-[#190c33] p-6 text-center text-xs text-purple-200/70">
-              ${activeOrdersTab === "vault" ? "သိမ်းဆည်း/ဖျက်ထားသော Order မှတ်တမ်း မရှိသေးပါ။" : "မှာယူမှု မှတ်တမ်း မရှိသေးပါ။"}
+              ${activeOrdersTab === "vault" ? t("noArchivedOrders") : t("noOrderHistory")}
             </div>`
           : list
               .map((o) => {
@@ -3013,14 +3510,14 @@
                       <div class="text-[10px] text-purple-200/60">${escapeHtml(o.date)}</div>
                     </div>
                   </div>
-                  ${statusDisp.code === "COMPLETED" ? `<div class="text-[10px] font-extrabold text-emerald-300">✓ Admin အတည်ပြုပြီး (CONFIRMED)</div>` : ""}
-                  ${statusDisp.code === "REJECTED" ? `<div class="text-[10px] font-extrabold text-rose-300">✕ ပယ်ချထားပါသည် (REJECTED)${o.rejectReason ? ` — ${escapeHtml(o.rejectReason)}` : ""}</div>` : ""}
+                  ${statusDisp.code === "COMPLETED" ? `<div class="text-[10px] font-extrabold text-emerald-300">${t("completedConfirmedNote")}</div>` : ""}
+                  ${statusDisp.code === "REJECTED" ? `<div class="text-[10px] font-extrabold text-rose-300">${t("rejectedOrderNote")}${o.rejectReason ? ` — ${escapeHtml(o.rejectReason)}` : ""}</div>` : ""}
                   <div class="pt-1 flex flex-wrap items-center justify-end gap-1.5">
                     <button type="button" data-open-voucher="${escapeHtml(o.id)}" class="aura-pill rounded-lg px-2.5 py-1 text-[11px] font-bold text-purple-100">Voucher</button>
                     ${activeOrdersTab !== "vault"
-                      ? `<button type="button" data-archive-order="${escapeHtml(o.id)}" class="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25">📦 သိမ်း</button>
-                         <button type="button" data-delete-order="${escapeHtml(o.id)}" class="rounded-lg border border-rose-400/35 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🗑️ ဖျက်</button>`
-                      : `<button type="button" data-restore-order="${escapeHtml(o.id)}" class="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25">↩️ ပြန်ယူ</button>`}
+                      ? `<button type="button" data-archive-order="${escapeHtml(o.id)}" class="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25">${t("archiveOrderBtn")}</button>
+                         <button type="button" data-delete-order="${escapeHtml(o.id)}" class="rounded-lg border border-rose-400/35 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">${t("deleteOrderBtn")}</button>`
+                      : `<button type="button" data-restore-order="${escapeHtml(o.id)}" class="rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25">${t("restoreOrderBtn")}</button>`}
                   </div>
                 </div>`;
               })
@@ -3030,10 +3527,10 @@
           <div class="space-y-3">
             <div class="grid grid-cols-2 gap-1.5 rounded-2xl border border-purple-400/20 bg-[#0d051c] p-1">
               <button type="button" id="ordersTabActiveBtn" class="rounded-xl py-2 text-xs font-extrabold ${activeOrdersTab === "active" ? "aura-login-gradient text-white" : "text-purple-200/75"}">
-                မှာယူမှုများ (${state.orders.length})
+                ${t("activeOrdersTabLabel")} (${state.orders.length})
               </button>
               <button type="button" id="ordersTabVaultBtn" class="rounded-xl py-2 text-xs font-extrabold ${activeOrdersTab === "vault" ? "aura-login-gradient text-white" : "text-purple-200/75"}">
-                သိမ်း/ဖျက် ဖိုင် (${vaultList.length})
+                ${t("archivedOrdersTabLabel")} (${vaultList.length})
               </button>
             </div>
             <div class="space-y-2.5">${rowsHtml}</div>
@@ -3051,21 +3548,21 @@
         document.querySelectorAll("[data-archive-order]").forEach((btn) => {
           btn.addEventListener("click", () => {
             archiveOrDeleteOrderRecord(btn.getAttribute("data-archive-order"), "ARCHIVE");
-            showToast("📦 Order ကို သိမ်းဆည်းပြီးပါပြီ။");
+            showToast(t("orderArchivedToast"));
             openOrdersHistoryModal(activeOrdersTab);
           });
         });
         document.querySelectorAll("[data-delete-order]").forEach((btn) => {
           btn.addEventListener("click", () => {
             archiveOrDeleteOrderRecord(btn.getAttribute("data-delete-order"), "DELETE");
-            showToast("🗑️ Order ကို ဖျက်လိုက်ပါပြီ။");
+            showToast(t("orderDeletedToast"));
             openOrdersHistoryModal(activeOrdersTab);
           });
         });
         document.querySelectorAll("[data-restore-order]").forEach((btn) => {
           btn.addEventListener("click", () => {
             restoreOrderFromVault(btn.getAttribute("data-restore-order"));
-            showToast("↩️ Order ကို ပြန်လည်ထည့်သွင်းပြီးပါပြီ။");
+            showToast(t("orderRestoredToast"));
             openOrdersHistoryModal("vault");
           });
         });
@@ -3099,23 +3596,23 @@
                 <span class="rounded-xl bg-emerald-400/20 px-2.5 py-1 text-[10px] font-extrabold text-emerald-200">Min 1,000 MMK</span>
               </div>
               <div class="mt-2 pt-2 border-t border-white/10 text-[11px] font-bold text-purple-100/85">
-                Total Top-Up: <span class="text-emerald-300 font-black">${formatMMK(state.approvedTopUpTotal || 0)}</span> • Pending: <span class="text-amber-300 font-black">${pendingTopUps.length}</span> • Reviewed: <span class="text-sky-300 font-black">${reviewedTopUps.length}</span>
+                ${t("totalTopUpLabel")}: <span class="text-emerald-300 font-black">${formatMMK(state.approvedTopUpTotal || 0)}</span> • ${t("pendingLabel")}: <span class="text-amber-300 font-black">${pendingTopUps.length}</span> • ${t("reviewedLabel")}: <span class="text-sky-300 font-black">${reviewedTopUps.length}</span>
               </div>
             </div>
 
             <div class="rounded-2xl border border-sky-400/30 bg-[#190c33] p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-extrabold text-sky-200">KBZPay (KPay) Top-Up Account</span>
+                <span class="font-extrabold text-sky-200">${t("topUpAccountTitle")}</span>
                 ${kpayMethod.accountNumber
                   ? `<button type="button" data-copy-text="${escapeHtml(kpayMethod.accountNumber)}" class="rounded-lg bg-sky-500/20 px-2.5 py-1 text-[11px] font-bold text-sky-200">${t("copyBtnLabel")}</button>`
                   : ""}
               </div>
               <div class="font-mono text-sm font-black ${kpayMethod.accountNumber ? "text-amber-300" : "text-rose-300"}">${escapeHtml(kpayNumberDisplay)}</div>
-              <div class="text-[11px] text-purple-200/75">Account Name: ${escapeHtml(kpayNameDisplay)}</div>
+              <div class="text-[11px] text-purple-200/75">${t("accountNameLabel")}: ${escapeHtml(kpayNameDisplay)}</div>
             </div>
 
             <div class="space-y-2">
-              <label class="block font-extrabold text-purple-200">Quick Top-Up Amount (1,000 MMK မှစ၍)</label>
+              <label class="block font-extrabold text-purple-200">${t("quickTopUpAmountLabel")} (${t("minTopUpLabel")})</label>
               <div class="grid grid-cols-3 gap-2">
                 ${[1000, 5000, 10000, 20000, 50000, 100000]
                   .map(
@@ -3127,7 +3624,7 @@
             </div>
 
             <div class="space-y-1.5">
-              <label for="topUpAmountInput" class="block font-extrabold text-purple-200">Top-Up Amount (MMK)</label>
+              <label for="topUpAmountInput" class="block font-extrabold text-purple-200">${t("topUpAmountLabel")}</label>
               <input id="topUpAmountInput" type="number" min="1000" step="500" value="5000" class="w-full rounded-2xl border border-purple-400/30 bg-[#0d051c] px-3.5 py-2.5 text-sm font-bold text-white focus:border-purple-400 focus:outline-none" />
             </div>
 
@@ -3161,7 +3658,7 @@
                 </div>
               </div>
               ${!visibleHistory.length
-                ? `<div class="rounded-xl bg-[#190c33] p-3 text-center text-[11px] text-purple-200/60">${activeTab === "reviewed" ? "No confirmed or rejected top-ups yet." : "No pending top-ups."}</div>`
+                ? `<div class="rounded-xl bg-[#190c33] p-3 text-center text-[11px] text-purple-200/60">${activeTab === "reviewed" ? t("noReviewedTopUps") : t("noPendingTopUps")}</div>`
                 : visibleHistory
                     .map((item) => {
                       const stDisp = getOrderStatusDisplay(item.status);
@@ -3193,7 +3690,7 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           if (!isPngFile(file)) {
-            showToast("ကျေးဇူးပြု၍ .PNG ပြေစာဖိုင်ကိုသာ ရွေးချယ်ပါ။");
+            showToast("Please select a valid PNG receipt image.");
             e.target.value = "";
             return;
           }
@@ -3210,26 +3707,26 @@
 
         document.getElementById("submitTopUpRequestBtn").addEventListener("click", async () => {
           if (state.user && state.user.suspended) {
-            showToast("သင့်အကောင့်ကို ခေတ္တဆိုင်းငံ့ထားပါသည်။ Admin နှင့် ဆက်သွယ်ပါ။");
+            showToast("Your account is temporarily suspended. Please contact the administrator.");
             return;
           }
           if (!auraFirebaseUser || !auraDb) {
-            showToast("Top-Up တင်ရန် အကောင့်ဝင်ပါ (Sign in required)။");
+            showToast("Please sign in before submitting a top-up request.");
             openAccountProfileModal();
             return;
           }
           const amount = Number(document.getElementById("topUpAmountInput").value || 0);
           const phone = document.getElementById("topUpPhoneInput").value.trim();
           if (!amount || amount < 1000) {
-            showToast("Top-Up ပမာဏ အနည်းဆုံး 1,000 MMK ထည့်သွင်းပါ။");
+            showToast("The minimum top-up amount is 1,000 MMK.");
             return;
           }
           if (!phone) {
-            showToast("ငွေလွှဲသူ ဖုန်းနံပါတ် ထည့်သွင်းပါ။");
+            showToast("Please enter the payer phone number.");
             return;
           }
           if (!topUpReceiptDataUrl) {
-            showToast("ငွေလွှဲပြေစာ (.PNG) ဖိုင် တင်ပေးပါ။");
+            showToast("Please upload your PNG payment receipt.");
             return;
           }
 
@@ -3238,6 +3735,10 @@
           const topUpId = "TOPUP-" + Math.floor(100000 + Math.random() * 900000);
           const receiptURL = await uploadOrderReceiptToStorage(topUpId, topUpReceiptDataUrl, topUpReceiptFileName);
           const inlineSlip = !receiptURL && topUpReceiptDataUrl.length < 700000 ? topUpReceiptDataUrl : "";
+          if (!receiptURL && !inlineSlip) {
+            showToast("Receipt upload failed. Please try a smaller PNG (under 500 KB) or check Firebase Storage rules.");
+            return;
+          }
 
           try {
             await auraDb.collection("TopUpRequests").doc(topUpId).set({
@@ -3269,11 +3770,11 @@
             state.topUps = [entry].concat((state.topUps || []).filter((x) => x.id !== topUpId));
             saveState();
             renderHeader();
-            showToast("✓ Top-Up Request တင်ပြီးပါပြီ။ Admin မှ စစ်ဆေးအတည်ပြုပေးပါမည်။");
+            showToast(t("topUpRequestSuccess"));
             openWalletTopUpModal("pending");
           } catch (err) {
             console.error("AURA Top-Up submit:", err);
-            showToast("Top-Up Request တင်ခြင်း မအောင်မြင်ပါ: " + (err.message || "Unknown error"));
+            showToast("Top-up request failed: " + (err.code || err.message || "Unknown error"));
           }
         });
       }
@@ -3287,16 +3788,16 @@
         if (!statusEl) return;
 
         if (!primaryId) {
-          statusEl.textContent = `ကျေးဇူးပြု၍ ${item.primaryLabel} အရင်ထည့်သွင်းပါ။`;
+          statusEl.textContent = state.lang === "mm" ? `ကျေးဇူးပြု၍ ${item.primaryLabel} အရင်ထည့်သွင်းပါ။` : `Please enter ${item.primaryLabel} first.`;
           return;
         }
         if (item.requiresZone && !zoneId) {
-          statusEl.textContent = `ကျေးဇူးပြု၍ ${item.zoneLabel} ကို ထည့်သွင်းပါ။`;
+          statusEl.textContent = state.lang === "mm" ? `ကျေးဇူးပြု၍ ${item.zoneLabel} ကို ထည့်သွင်းပါ။` : `Please enter ${item.zoneLabel}.`;
           return;
         }
 
         if (checkBtn) checkBtn.disabled = true;
-        statusEl.textContent = `${item.fullName} အတွက် ID (${primaryId}${zoneId ? ` / ${zoneId}` : ""}) ကို စစ်ဆေးနေပါသည်...`;
+        statusEl.textContent = state.lang === "mm" ? `${item.fullName} အတွက် ID (${primaryId}${zoneId ? ` / ${zoneId}` : ""}) ကို စစ်ဆေးနေပါသည်...` : `Checking the ID format for ${item.fullName}...`;
 
         try {
           const resp = await fetch("/api/check-account", {
@@ -3314,7 +3815,7 @@
             const data = await resp.json();
             if (data && (data.nickname || data.username || data.playerName)) {
               const foundName = data.nickname || data.username || data.playerName;
-              statusEl.textContent = `✓ အကောင့်တွေ့ရှိပါသည် — Username / Nickname: ${foundName} (${primaryId}${zoneId ? ` • ${zoneId}` : ""})`;
+              statusEl.textContent = state.lang === "mm" ? `✓ အကောင့်တွေ့ရှိပါသည် — Username / Nickname: ${foundName} (${primaryId}${zoneId ? ` • ${zoneId}` : ""})` : `✓ Account found — Username: ${foundName} (${primaryId}${zoneId ? ` • ${zoneId}` : ""})`;
               if (checkBtn) checkBtn.disabled = false;
               return;
             }
@@ -3326,7 +3827,7 @@
         const formattedTarget = item.requiresZone
           ? `${primaryId} (Zone/Server: ${zoneId})`
           : `${primaryId}`;
-        statusEl.textContent = `✓ ID Format မှန်ကန်ပါသည် (${item.fullName} • ${formattedTarget})။ တိုက်ရိုက် Username API မချိတ်ဆက်ထားသေးသဖြင့် ID နှင့် Server မှန်မမှန် တစ်ချက်ပြန်စစ်ပြီး ဝယ်ယူနိုင်ပါသည်။`;
+        statusEl.textContent = state.lang === "mm" ? `✓ ID Format မှန်ကန်ပါသည် (${item.fullName} • ${formattedTarget})။ တိုက်ရိုက် Username API မချိတ်ဆက်ထားသေးသဖြင့် ID နှင့် Server မှန်မမှန် တစ်ချက်ပြန်စစ်ပြီး ဝယ်ယူနိုင်ပါသည်။` : `✓ ID format looks valid (${item.fullName} • ${formattedTarget}). No live username verification API is connected, so please double-check the ID before purchasing.`;
         if (checkBtn) checkBtn.disabled = false;
       }
 
@@ -3378,12 +3879,12 @@
               </div>
 
               <button type="button" id="modalGoogleSignInBtn" class="aura-login-gradient flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-xs sm:text-sm font-black text-white">
-                <span>Continue with Google</span>
+                <span>${t("continueWithGoogle")}</span>
               </button>
 
               <div class="relative flex items-center py-1">
                 <div class="flex-grow border-t border-purple-400/20"></div>
-                <span class="mx-2 text-[10px] font-bold uppercase text-purple-300/60">OR EMAIL / PASSWORD</span>
+                <span class="mx-2 text-[10px] font-bold uppercase text-purple-300/60">${t("emailOrPassword")}</span>
                 <div class="flex-grow border-t border-purple-400/20"></div>
               </div>
 
@@ -3432,7 +3933,7 @@
         if (!signedIn) {
           document.getElementById("modalGoogleSignInBtn").addEventListener("click", async () => {
             if (!auraAuth) {
-              showToast("Firebase မချိတ်ဆက်ရသေးပါ။");
+              showToast("Firebase is not connected. Please check the configuration.");
               return;
             }
             try {
@@ -3441,7 +3942,7 @@
               const result = await auraAuth.signInWithPopup(provider);
               if (result && result.user) {
                 applyAuraFirebaseUser(result.user);
-                showToast("✓ Google Login အောင်မြင်ပါပြီ။");
+                showToast(t("googleLoginSuccess"));
                 openAccountProfileModal();
               }
             } catch (err) {
@@ -3451,7 +3952,7 @@
                 await auraAuth.signInWithRedirect(provider);
                 return;
               }
-              showToast("Google Login မအောင်မြင်ပါ: " + (err.code || err.message || "Error"));
+              showToast("Google sign-in failed: " + (err.code || err.message || "Unknown error"));
             }
           });
 
@@ -3459,18 +3960,18 @@
             const email = document.getElementById("authEmailInput").value.trim();
             const pass = document.getElementById("authPasswordInput").value;
             if (!email || !pass) {
-              showToast("Email နှင့် Password ထည့်သွင်းပါ။");
+              showToast("Please enter both your email address and password.");
               return;
             }
             try {
               const cred = await auraEmailSignIn(email, pass, isCreate);
               if (cred && cred.user) {
                 applyAuraFirebaseUser(cred.user);
-                showToast(isCreate ? "✓ Account ဖန်တီးပြီး ဝင်ရောက်ပြီးပါပြီ။" : "✓ Sign In အောင်မြင်ပါပြီ။");
+                showToast(isCreate ? t("accountCreatedSuccess") : t("signInSuccess"));
                 openAccountProfileModal();
               }
             } catch (err) {
-              showToast("Login မအောင်မြင်ပါ: " + (err.code || err.message || "Error"));
+              showToast("Sign-in failed: " + (err.code || err.message || "Unknown error"));
             }
           };
 
@@ -3486,7 +3987,7 @@
               if (auraAuth) await auraAuth.signOut();
             } catch (_) {}
             applyAuraFirebaseUser(null);
-            showToast("Signed out.");
+            showToast(t("signedOutToast"));
             closeModal();
           });
         }
@@ -3494,11 +3995,11 @@
 
       async function adminApproveTopUp(topUpId) {
         if (!isAdminUser()) {
-          showToast(t("permissionDeniedText"));
+          showToast("Permission denied. You are not authorized to perform this action.");
           return;
         }
         if (!auraDb) {
-          showToast("Firebase မချိတ်ဆက်ရသေးပါ။");
+          showToast("Firebase is not connected. Please check the configuration.");
           return;
         }
         try {
@@ -3507,8 +4008,9 @@
             const snap = await tx.get(topUpRef);
             if (!snap.exists) throw new Error("Top-Up request not found");
             const data = snap.data() || {};
-            if (String(data.status || "").toUpperCase() === "APPROVED") {
-              return "ALREADY_APPROVED";
+            const currentStatus = String(data.status || "PENDING").toUpperCase();
+            if (currentStatus !== "PENDING") {
+              return "ALREADY_REVIEWED";
             }
             const amount = Math.max(0, Number(data.amount) || 0);
             const uid = data.uid;
@@ -3530,7 +4032,7 @@
             return "APPROVED";
           });
 
-          if (outcome === "ALREADY_APPROVED") {
+          if (outcome === "ALREADY_REVIEWED") {
             showToast(t("topUpAlreadyReviewedMessage"));
           } else {
             showToast(t("topUpApprovedMessage"));
@@ -3538,50 +4040,67 @@
           openAdminDashboardModal();
         } catch (err) {
           console.error("AURA approve top-up:", err);
-          showToast(t("approveFailedPrefix") + (err.message || "Unknown error"));
+          showToast("Top-up approval failed: " + (err.code || err.message || "Unknown error"));
         }
       }
 
       async function adminRejectTopUp(topUpId, reason = "Rejected by Admin") {
         if (!isAdminUser()) {
-          showToast(t("permissionDeniedText"));
+          showToast("Permission denied. You are not authorized to perform this action.");
           return;
         }
-        if (!auraDb) return;
+        if (!auraDb) {
+          showToast("Firebase is not connected. Top-up status was not changed.");
+          return;
+        }
         try {
-          await auraDb.collection("TopUpRequests").doc(topUpId).update({
-            status: "REJECTED",
-            rejectReason: reason,
-            reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            reviewedBy: auraFirebaseUser ? auraFirebaseUser.email : PRIMARY_ADMIN_EMAIL
+          const outcome = await auraDb.runTransaction(async (tx) => {
+            const topUpRef = auraDb.collection("TopUpRequests").doc(topUpId);
+            const snap = await tx.get(topUpRef);
+            if (!snap.exists) throw new Error("Top-up request not found");
+            const currentStatus = String((snap.data() || {}).status || "PENDING").toUpperCase();
+            if (currentStatus !== "PENDING") return "ALREADY_REVIEWED";
+            tx.update(topUpRef, {
+              status: "REJECTED",
+              rejectReason: reason,
+              reviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+              reviewedBy: auraFirebaseUser ? auraFirebaseUser.email : PRIMARY_ADMIN_EMAIL
+            });
+            return "REJECTED";
           });
-          showToast("Top-Up ကို ပယ်ချလိုက်ပါပြီ။");
+          showToast(outcome === "ALREADY_REVIEWED" ? t("topUpAlreadyReviewedMessage") : t("topUpRejectedSuccess"));
           openAdminDashboardModal();
         } catch (err) {
-          showToast("Reject မအောင်မြင်ပါ: " + (err.message || "Error"));
+          showToast("Top-up rejection failed: " + (err.code || err.message || "Unknown error"));
         }
       }
 
       async function adminUpdateOrderStatus(orderId, newStatus, rejectReason = "") {
         if (!isAdminUser()) {
-          showToast(t("permissionDeniedText"));
+          showToast("Permission denied. You are not authorized to perform this action.");
           return;
         }
         const normalized = newStatus === "COMPLETED" ? "COMPLETED" : "REJECTED";
         const firestoreStatus = normalized === "COMPLETED" ? "Completed" : "Cancelled";
+        if (!auraDb) {
+          showToast("Firebase is not connected. Order status was not changed.");
+          return;
+        }
 
-        if (auraDb) {
-          try {
-            await auraDb.runTransaction(async (tx) => {
+        try {
+            const outcome = await auraDb.runTransaction(async (tx) => {
               const orderRef = auraDb.collection("Orders").doc(orderId);
               const snap = await tx.get(orderRef);
               if (!snap.exists) throw new Error("Order not found");
               const data = snap.data() || {};
               const prevStatus = String(data.status || "Pending").toUpperCase();
+              if (prevStatus === "COMPLETED" || prevStatus === "CANCELLED" || prevStatus === "REJECTED") {
+                return "ALREADY_REVIEWED";
+              }
               const refundAmount = Math.max(0, Number(data.price) || 0);
               const uid = data.uid;
 
-              if (normalized === "REJECTED" && prevStatus !== "REJECTED" && prevStatus !== "CANCELLED" && uid && refundAmount > 0) {
+              if (normalized === "REJECTED" && uid && refundAmount > 0) {
                 const walletRef = auraDb.collection("Wallets").doc(uid);
                 const walletSnap = await tx.get(walletRef);
                 const prevBal = walletSnap.exists ? Math.max(0, Number((walletSnap.data() || {}).balance) || 0) : 0;
@@ -3599,12 +4118,15 @@
                 reviewedBy: auraFirebaseUser ? auraFirebaseUser.email : PRIMARY_ADMIN_EMAIL
               });
             });
+            if (outcome === "ALREADY_REVIEWED") {
+              showToast("This order has already been reviewed.");
+              return;
+            }
           } catch (err) {
             console.error("AURA order status update:", err);
-            showToast("Order Status Update မအောင်မြင်ပါ: " + (err.message || "Error"));
+            showToast("Order status update failed. Please check your connection and Firestore permissions.");
             return;
           }
-        }
 
         state.orders = state.orders.map((o) =>
           o.id === orderId
@@ -3616,7 +4138,7 @@
         );
         saveState();
         renderHeader();
-        showToast(normalized === "COMPLETED" ? t("approveSuccessMessage") : "✕ Order ပယ်ချပြီး Wallet ပြန်အမ်းပြီးပါပြီ (REJECTED)။");
+        showToast(normalized === "COMPLETED" ? t("approveSuccessMessage") : t("orderRejectedSuccess"));
         openAdminDashboardModal();
       }
 
@@ -3625,13 +4147,13 @@
           const bodyHtml = `
             <div class="space-y-4 text-xs">
               <div class="rounded-2xl border border-amber-400/30 bg-[#190c33] p-4 space-y-2">
-                <div class="text-sm font-black text-amber-200">Admin Access Restricted</div>
+                <div class="text-sm font-black text-amber-200">${t("adminAccessRestrictedTitle")}</div>
                 <p class="text-purple-200/80 leading-relaxed">
-                  Admin Dashboard ကို ဝင်ရောက်ရန် <span class="font-mono font-bold text-white">${PRIMARY_ADMIN_EMAIL}</span> ဖြင့် Sign In ဝင်ရပါမည်။
+                  ${t("adminSignInRequired")} <span class="font-mono font-bold text-white">${PRIMARY_ADMIN_EMAIL}</span>
                 </p>
               </div>
               <button type="button" id="adminPromptSignInBtn" class="aura-login-gradient w-full rounded-2xl py-3 text-xs font-black text-white">
-                Sign In as Admin
+                ${t("signInAsAdmin")}
               </button>
             </div>
           `;
@@ -3646,7 +4168,7 @@
         const orders = state.orders || [];
 
         const topUpsHtml = !topUps.length
-          ? `<div class="rounded-xl bg-[#190c33] p-3 text-center text-[11px] text-purple-200/60">No Top-Up requests yet.</div>`
+          ? `<div class="rounded-xl bg-[#190c33] p-3 text-center text-[11px] text-purple-200/60">${t("noTopUpRequests")}</div>`
           : topUps
               .map((tu) => {
                 const stDisp = getOrderStatusDisplay(tu.status);
@@ -3669,33 +4191,41 @@
               })
               .join("");
 
-        const ordersHtml = !orders.length
-          ? `<div class="rounded-xl bg-[#190c33] p-3 text-center text-[11px] text-purple-200/60">No orders yet.</div>`
-          : orders
-              .map((o) => {
-                const stDisp = getOrderStatusDisplay(o.status);
-                const safeOrderEmail = maskEmailForOrderView(o.userEmail || "");
-                return `<div class="rounded-2xl border border-purple-400/25 bg-[#190c33] p-3 space-y-2 text-[11px]">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono font-extrabold text-purple-200">${escapeHtml(o.voucherCode || o.id)}</span>
-                    <span class="px-2 py-0.5 text-[10px] font-black ${stDisp.badgeClass}">${stDisp.badgeText}</span>
-                  </div>
-                  <div class="font-bold text-white">${escapeHtml(o.serviceName)} • ${escapeHtml(o.packageLabel)} — <span class="text-emerald-300">${formatMMK(o.price)}</span></div>
-                  <div class="text-purple-200/75">ID: <span class="font-mono text-sky-300">${escapeHtml(o.primaryId)}</span>${o.zoneId ? ` (${escapeHtml(o.zoneId)})` : ""} • Phone: <span class="font-mono text-amber-200">${escapeHtml(o.payerPhone || "-")}</span></div>
-                  ${safeOrderEmail ? `<div class="text-[10px] font-mono text-purple-300/75">Email: ${escapeHtml(safeOrderEmail)}</div>` : ""}
-                  <div class="flex flex-wrap gap-2 pt-1">
-                    <button type="button" data-admin-complete-order="${escapeHtml(o.id)}" class="flex-1 rounded-xl bg-emerald-600 py-2 text-[11px] font-black text-white hover:bg-emerald-500">✓ အမှန်ပြ (Accept)</button>
-                    <button type="button" data-admin-reject-order="${escapeHtml(o.id)}" class="flex-1 rounded-xl bg-rose-600/80 py-2 text-[11px] font-black text-white hover:bg-rose-600">✕ ပယ်ချ (Reject)</button>
-                    <button type="button" data-open-voucher="${escapeHtml(o.id)}" class="aura-pill rounded-xl px-3 py-2 text-[11px] font-bold text-white">Voucher</button>
-                  </div>
-                </div>`;
-              })
-              .join("");
+        const orderStatusCode = (order) => {
+          const status = String(order.status || "PENDING").toUpperCase();
+          return status === "CANCELLED" ? "REJECTED" : status;
+        };
+        const pendingOrders = orders.filter((o) => orderStatusCode(o) === "PENDING");
+        const completedOrders = orders.filter((o) => orderStatusCode(o) === "COMPLETED");
+        const rejectedOrders = orders.filter((o) => orderStatusCode(o) === "REJECTED");
+        const renderAdminOrderCards = (list, allowReview, emptyKey) => !list.length
+          ? `<div class="rounded-xl bg-[#190c33] p-3 text-center text-[11px] text-purple-200/60">${t(emptyKey)}</div>`
+          : list.map((o) => {
+              const stDisp = getOrderStatusDisplay(o.status);
+              const safeOrderEmail = maskEmailForOrderView(o.userEmail || "");
+              return `<div class="rounded-2xl border border-purple-400/25 bg-[#190c33] p-3 space-y-2 text-[11px]">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono font-extrabold text-purple-200">${escapeHtml(o.voucherCode || o.id)}</span>
+                  <span class="px-2 py-0.5 text-[10px] font-black ${stDisp.badgeClass}">${stDisp.badgeText}</span>
+                </div>
+                <div class="font-bold text-white">${escapeHtml(o.serviceName)} • ${escapeHtml(o.packageLabel)} — <span class="text-emerald-300">${formatMMK(o.price)}</span></div>
+                <div class="text-purple-200/75">ID: <span class="font-mono text-sky-300">${escapeHtml(o.primaryId)}</span>${o.zoneId ? ` (${escapeHtml(o.zoneId)})` : ""} • Phone: <span class="font-mono text-amber-200">${escapeHtml(o.payerPhone || "-")}</span></div>
+                ${safeOrderEmail ? `<div class="text-[10px] font-mono text-purple-300/75">Email: ${escapeHtml(safeOrderEmail)}</div>` : ""}
+                <div class="flex flex-wrap gap-2 pt-1">
+                  ${allowReview ? `<button type="button" data-admin-complete-order="${escapeHtml(o.id)}" class="flex-1 rounded-xl bg-emerald-600 py-2 text-[11px] font-black text-white hover:bg-emerald-500">✓ Approve</button>
+                  <button type="button" data-admin-reject-order="${escapeHtml(o.id)}" class="flex-1 rounded-xl bg-rose-600/80 py-2 text-[11px] font-black text-white hover:bg-rose-600">✕ Reject</button>` : ""}
+                  <button type="button" data-open-voucher="${escapeHtml(o.id)}" class="aura-pill rounded-xl px-3 py-2 text-[11px] font-bold text-white">Voucher</button>
+                </div>
+              </div>`;
+            }).join("");
+        const pendingOrdersHtml = renderAdminOrderCards(pendingOrders, true, "noPendingOrders");
+        const completedOrdersHtml = renderAdminOrderCards(completedOrders, false, "noCompletedOrders");
+        const rejectedOrdersHtml = renderAdminOrderCards(rejectedOrders, false, "noRejectedOrders");
 
         const bodyHtml = `
           <div class="space-y-4 text-xs">
             <div class="rounded-2xl border border-purple-400/25 bg-[#190c33] p-3.5 space-y-2.5">
-              <div class="font-black text-white">Payment Account Settings</div>
+              <div class="font-black text-white">${t("paymentAccountSettings")}</div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label class="mb-1 block text-[10px] font-bold text-purple-200">KBZPay Name</label>
@@ -3717,25 +4247,35 @@
               <div class="flex items-center justify-between pt-1">
                 <label class="flex items-center gap-2 text-[11px] font-bold text-amber-200">
                   <input id="adminMaintenanceCheckbox" type="checkbox" ${state.maintenanceMode ? "checked" : ""} class="rounded" />
-                  <span>Maintenance Banner Mode</span>
+                  <span>${t("maintenanceBannerMode")}</span>
                 </label>
-                <button type="button" id="adminSaveSettingsBtn" class="aura-login-gradient rounded-xl px-4 py-2 text-[11px] font-black text-white">Save Settings</button>
+                <button type="button" id="adminSaveSettingsBtn" class="aura-login-gradient rounded-xl px-4 py-2 text-[11px] font-black text-white">${t("saveSettings")}</button>
               </div>
             </div>
 
             <div class="space-y-2">
-              <div class="font-black text-emerald-300">Wallet Top-Up Requests (${topUps.length})</div>
+              <div class="font-black text-emerald-300">${t("walletTopUpRequests")} (${topUps.length})</div>
               <div class="space-y-2">${topUpsHtml}</div>
             </div>
 
             <div class="space-y-2">
-              <div class="font-black text-sky-300">Orders (${orders.length})</div>
-              <div class="space-y-2">${ordersHtml}</div>
+              <div class="font-black text-amber-300">${t("pendingOrdersTitle")} (${pendingOrders.length})</div>
+              <div class="space-y-2">${pendingOrdersHtml}</div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="font-black text-sky-300">${t("completedOrdersTitle")} (${completedOrders.length})</div>
+              <div class="space-y-2">${completedOrdersHtml}</div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="font-black text-rose-300">${t("rejectedOrdersTitle")} (${rejectedOrders.length})</div>
+              <div class="space-y-2">${rejectedOrdersHtml}</div>
             </div>
           </div>
         `;
 
-        openModal("Admin Dashboard", bodyHtml);
+        openModal(t("adminDashboardTitle"), bodyHtml);
 
         document.getElementById("adminSaveSettingsBtn").addEventListener("click", async () => {
           const kpName = document.getElementById("adminKpayNameInput").value.trim();
@@ -3765,7 +4305,7 @@
               console.warn("StoreSettings save warning:", err);
             }
           }
-          showToast("✓ Payment settings saved.");
+          showToast(t("paymentSettingsSavedToast"));
         });
 
         document.querySelectorAll("[data-approve-topup]").forEach((btn) => {
@@ -3800,7 +4340,7 @@
         const vipBtn = document.getElementById("auraVipBadgeBtn");
         if (vipBtn) {
           vipBtn.addEventListener("click", () => {
-            showToast("VIP Member Perks • 24/7 Fast Top-Up & Priority Review");
+            showToast(t("vipPerksToast"));
           });
         }
 
@@ -3854,7 +4394,7 @@
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(shareUrl).catch(() => {});
             }
-            showToast("Link copied to clipboard!");
+            showToast(t("linkCopiedToast"));
           });
         }
 
@@ -3954,13 +4494,13 @@
             if (item.requiresZone && saved.zoneId) {
               document.getElementById("orderZoneIdInput").value = saved.zoneId;
             }
-            showToast(`⚡ ${item.name} ID auto-filled!`);
+            showToast(t("idAutoFilledToast").replace("{name}", item.name));
           } else {
             document.getElementById("orderPrimaryIdInput").value = "248910442";
             if (item.requiresZone) {
               document.getElementById("orderZoneIdInput").value = "3092";
             }
-            showToast("Sample ID filled — edit with your own ID.");
+            showToast(t("sampleIdToast"));
           }
         });
 
@@ -3992,7 +4532,7 @@
               state.morePaymentsExpanded = false;
               saveState();
               renderCheckout();
-              showToast(`Payment switched to ${getSelectedPayment().name}`);
+              showToast(t("paymentSwitchedToast").replace("{name}", getSelectedPayment().name));
             }
           });
         }
@@ -4005,7 +4545,7 @@
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(val).catch(() => {});
           }
-          showToast(`Copied: ${val}`);
+          showToast(t("copiedToast").replace("{value}", val));
         });
 
         document.getElementById("applyPromoCodeBtn").addEventListener("click", () => {
@@ -4014,14 +4554,14 @@
             state.promoCode = "";
             saveState();
             renderCheckout();
-            showToast("Promo code cleared.");
+            showToast(t("promoClearedToast"));
             return;
           }
           if (PROMO_CODES[code]) {
             state.promoCode = code;
             saveState();
             renderCheckout();
-            showToast(`✓ Promo "${code}" applied!`);
+            showToast(t("promoAppliedToast").replace("{code}", code));
           } else {
             showToast("Invalid promo code. Try AURA500, AURA10, or VIP1000.");
           }
