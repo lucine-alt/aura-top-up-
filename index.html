@@ -682,7 +682,7 @@
       </div>
 
       <!-- Wallet-only checkout: direct payment methods are disabled -->
-      <div id="directPaymentMethodsSection" hidden class="aura-sharp-card space-y-2 p-2.5 sm:p-3">
+      <div id="directPaymentMethodsSection" class="aura-sharp-card space-y-2 p-2.5 sm:p-3">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <span class="inline-flex h-4 w-5 items-center justify-center bg-sky-500/20 border border-sky-300/40 text-sky-300" aria-hidden="true">
@@ -700,7 +700,7 @@
             aria-expanded="false"
             class="text-[10px] sm:text-[11px] font-extrabold text-sky-300 hover:text-sky-200 transition cursor-pointer"
           >
-            Tap KPay to view other methods
+            Choose KBZPay or WavePay
           </button>
         </div>
 
@@ -731,7 +731,7 @@
       </div>
 
       <!-- Step 4 & 5: Payer Phone & .PNG Receipt Upload -->
-      <div id="receiptUploadSection" hidden class="aura-sharp-card space-y-3.5 p-3.5 sm:p-4">
+      <div id="receiptUploadSection" class="aura-sharp-card space-y-3.5 p-3.5 sm:p-4">
         <div class="space-y-1.5">
           <label for="orderPayerPhoneInput" class="block text-xs sm:text-sm font-extrabold text-purple-100">
             4. <span data-i18n="stepPhoneNumber">ငွေလွှဲသူ ဖုန်းနံပါတ် (Phone No.)</span> <span class="text-rose-400">*</span>
@@ -784,14 +784,12 @@
         <div class="flex items-start gap-2.5 border border-amber-400/40 bg-gradient-to-r from-amber-500/15 via-rose-500/12 to-amber-500/15 px-3 py-2.5">
           <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400/25 text-amber-300 text-xs font-black" aria-hidden="true">!</span>
           <p id="nonRefundableWarningText" data-i18n="nonRefundableWarning" class="text-[11px] sm:text-xs font-bold leading-relaxed text-amber-100">
-            သတိပြုရန်: ဝယ်ယူမှုအတွက် Wallet Balance မှသာ ငွေဖြတ်ပါမည်။ Balance မလုံလောက်ပါက Wallet Top-Up အရင်လုပ်ပါ။
+            သတိပြုရန်: KBZPay / WavePay သို့ ငွေလွှဲပြီး ပြေစာတင်ပါ။ Admin မှ ငွေလက်ခံရရှိမှု စစ်ဆေးပြီးမှ Diamond ပို့ပေးပါမည်။
           </p>
         </div>
 
         <div>
-          <span class="block text-xs font-bold text-purple-200/80">လက်ရှိ Wallet Balance</span>
-          <span id="checkoutWalletBalance" class="mt-0.5 block text-sm font-black text-emerald-300">0 MMK</span>
-          <span class="mt-2 block text-xs font-bold text-purple-200/80">Wallet မှ ဖြတ်မည့်ငွေ</span>
+          <span class="block text-xs font-bold text-purple-200/80">ပေးချေရမည့် စုစုပေါင်းငွေ</span>
           <span id="checkoutTotalPrice" class="mt-0.5 block text-xl sm:text-2xl font-black text-amber-300">5,200 MMK</span>
         </div>
         <button
@@ -799,7 +797,7 @@
           type="button"
           class="aura-login-gradient w-full rounded-2xl px-6 py-3.5 text-sm font-black text-white"
         >
-          💜 <span>Wallet ဖြင့် ဝယ်ယူမည်</span>
+          💜 <span>ငွေလွှဲပြီး Order တင်မည်</span>
         </button>
       </div>
     </section>
@@ -1216,7 +1214,7 @@
           stepAccountId: "အကောင့် / Player ID ထည့်သွင်းပါ",
           stepSelectPackage: "Diamond Pass / ပမာဏ / Package ရွေးချယ်ပါ",
           paymentMethodTitle: "Payment Method",
-          tapViewMoreMethods: "Tap KPay to view other methods",
+          tapViewMoreMethods: "Choose KBZPay or WavePay",
           hideMethodsText: "Hide other methods",
           copyBtnLabel: "Copy",
           promoPlaceholder: "PROMO CODE (AURA500, AURA10)",
@@ -1260,7 +1258,7 @@
           stepAccountId: "Enter Account / Player ID",
           stepSelectPackage: "Choose Diamond Pass / Package",
           paymentMethodTitle: "Payment Method",
-          tapViewMoreMethods: "Tap KPay to view other methods",
+          tapViewMoreMethods: "Choose KBZPay or WavePay",
           hideMethodsText: "Hide other methods",
           copyBtnLabel: "Copy",
           promoPlaceholder: "PROMO CODE (AURA500, AURA10)",
@@ -1304,7 +1302,7 @@
           stepAccountId: "กรอกไอดีผู้เล่น / บัญชี",
           stepSelectPackage: "เลือก Diamond Pass / แพ็กเกจ",
           paymentMethodTitle: "Payment Method",
-          tapViewMoreMethods: "Tap KPay to view other methods",
+          tapViewMoreMethods: "Choose KBZPay or WavePay",
           hideMethodsText: "Hide other methods",
           copyBtnLabel: "Copy",
           promoPlaceholder: "PROMO CODE (AURA500, AURA10)",
@@ -1336,7 +1334,7 @@
           stepAccountId: "输入游戏 / 应用账号 ID",
           stepSelectPackage: "选择 Diamond Pass / 充值套餐",
           paymentMethodTitle: "Payment Method",
-          tapViewMoreMethods: "Tap KPay to view other methods",
+          tapViewMoreMethods: "Choose KBZPay or WavePay",
           hideMethodsText: "Hide other methods",
           copyBtnLabel: "Copy",
           promoPlaceholder: "PROMO CODE (AURA500, AURA10)",
@@ -1368,7 +1366,7 @@
           stepAccountId: "アカウント / プレイヤー ID を入力",
           stepSelectPackage: "Diamond Pass / パッケージを選択",
           paymentMethodTitle: "Payment Method",
-          tapViewMoreMethods: "Tap KPay to view other methods",
+          tapViewMoreMethods: "Choose KBZPay or WavePay",
           hideMethodsText: "Hide other methods",
           copyBtnLabel: "Copy",
           promoPlaceholder: "PROMO CODE (AURA500, AURA10)",
@@ -1400,7 +1398,7 @@
           stepAccountId: "계정 / 플레이어 ID 입력",
           stepSelectPackage: "Diamond Pass / 패키지 선택",
           paymentMethodTitle: "Payment Method",
-          tapViewMoreMethods: "Tap KPay to view other methods",
+          tapViewMoreMethods: "Choose KBZPay or WavePay",
           hideMethodsText: "Hide other methods",
           copyBtnLabel: "Copy",
           promoPlaceholder: "PROMO CODE (AURA500, AURA10)",
@@ -2721,143 +2719,49 @@
       // Clicking KPay or the toggle expands/collapses other payment methods below
       function renderPaymentMethodBlock(activePm) {
         const pm = activePm || getKpayMethod();
-        const kpay = getKpayMethod();
-        const kpayNum = (kpay && kpay.accountNumber) || DEFAULT_KPAY_NUMBER;
-        const kpayName = (kpay && kpay.accountName) || DEFAULT_KPAY_NAME;
-
         const summaryCard = document.getElementById("activePaymentSummaryCard");
         const expandedList = document.getElementById("expandedPaymentMethodsList");
         const toggleBtn = document.getElementById("toggleMorePaymentMethodsBtn");
-
+        const usable = state.paymentMethods.filter((m) => ["kpay", "wavepay"].includes(m.id));
         if (toggleBtn) {
           toggleBtn.setAttribute("aria-expanded", String(Boolean(state.paymentListExpanded)));
-          toggleBtn.textContent = state.paymentListExpanded
-            ? t("hideMethodsText")
-            : t("tapViewMoreMethods");
+          toggleBtn.textContent = state.paymentListExpanded ? "Hide Payment Methods" : "Choose KBZPay / WavePay";
         }
-
         if (summaryCard) {
-          const subtitleText = pm.isKpay
-            ? `${pm.accountNumber || DEFAULT_KPAY_NUMBER} • ${pm.accountName || DEFAULT_KPAY_NAME}`
-            : `${t("noAvailableText")} • KPay: ${kpayNum}`;
-
+          const accountNumber = pm.accountNumber || "Account number not set";
+          const accountName = pm.accountName || "Account name not set";
           summaryCard.innerHTML = `
             <div class="flex items-center justify-between gap-2">
-              <div id="kpayCardTrigger" class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
-                ${getMethodBadgeSquare(pm)}
-                <div class="min-w-0">
-                  <p class="truncate text-xs font-black text-white leading-tight">${pm.label}</p>
-                  <p class="truncate text-[10px] sm:text-[11px] font-bold leading-tight ${pm.isKpay ? "text-sky-200/85" : "text-rose-300"}">${subtitleText}</p>
-                </div>
+              <div class="flex items-center gap-2 min-w-0">${getMethodBadgeSquare(pm)}
+                <div class="min-w-0"><p class="truncate text-xs font-black text-white">${pm.label}</p>
+                <p class="truncate text-[10px] font-bold text-sky-200">${accountNumber} • ${accountName}</p></div>
               </div>
-              <button
-                type="button"
-                id="summaryArrowToggleBtn"
-                aria-label="Toggle Other Payment Methods"
-                class="flex h-7 w-7 shrink-0 items-center justify-center border border-sky-300/30 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25 transition"
-              >
-                <svg class="h-3.5 w-3.5 transition-transform ${state.paymentListExpanded ? "rotate-180" : ""}" viewBox="0 0 20 20" fill="currentColor">
-                  <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-                </svg>
-              </button>
+              <button type="button" id="summaryArrowToggleBtn" class="border border-sky-300/30 px-3 py-1 text-[10px] font-bold text-sky-200">Change</button>
             </div>
-
-            <div class="flex items-center justify-between gap-2 pt-1 border-t border-sky-400/15">
-              ${
-                pm.isKpay
-                  ? `<span class="truncate text-[11px] font-extrabold text-sky-300">KPay: ${kpayNum} (${kpayName})</span>
-                     <button type="button" id="inlineCopyKpayBtn" class="shrink-0 border border-sky-400/40 bg-sky-500/20 px-2.5 py-1 text-[10px] font-extrabold text-sky-200 hover:bg-sky-500/30 transition">${t("copyBtnLabel")}</button>`
-                  : `<span class="truncate text-[11px] font-extrabold text-rose-300">${t("noAvailableText")} • Use KBZPay (${kpayNum})</span>
-                     <button type="button" id="switchToKpayBtn" class="shrink-0 border border-sky-400/40 bg-sky-500/25 px-2.5 py-1 text-[10px] font-extrabold text-sky-200 hover:bg-sky-500/35 transition">Use KPay</button>`
-              }
-            </div>
-          `;
-
-          const kpayTrigger = document.getElementById("kpayCardTrigger");
-          if (kpayTrigger) {
-            kpayTrigger.addEventListener("click", () => {
-              state.selectedPaymentId = (kpay && kpay.id) || "kpay";
-              state.paymentListExpanded = !state.paymentListExpanded;
-              saveState();
-              renderCheckout();
-            });
-          }
-
-          const arrowBtn = document.getElementById("summaryArrowToggleBtn");
-          if (arrowBtn) {
-            arrowBtn.addEventListener("click", () => {
-              state.paymentListExpanded = !state.paymentListExpanded;
-              saveState();
-              renderCheckout();
-            });
-          }
-
-          const inlineCopyBtn = document.getElementById("inlineCopyKpayBtn");
-          if (inlineCopyBtn) {
-            inlineCopyBtn.addEventListener("click", () => {
-              copyTextToClipboard(kpayNum, `Copied KPay: ${kpayNum}`);
-            });
-          }
-
-          const switchKpayBtn = document.getElementById("switchToKpayBtn");
-          if (switchKpayBtn) {
-            switchKpayBtn.addEventListener("click", () => {
-              state.selectedPaymentId = (kpay && kpay.id) || "kpay";
-              saveState();
-              renderCheckout();
-              showToast(`Selected KBZPay (${kpayNum})`);
-            });
-          }
+            <div class="flex items-center justify-between gap-2 border-t border-sky-400/15 pt-2">
+              <span class="text-[11px] font-extrabold text-sky-300">Transfer to ${pm.label}</span>
+              <button type="button" id="inlineCopyPaymentBtn" class="border border-sky-400/40 bg-sky-500/20 px-2.5 py-1 text-[10px] font-extrabold text-sky-200">Copy Number</button>
+            </div>`;
+          const toggle = document.getElementById("summaryArrowToggleBtn");
+          if (toggle) toggle.addEventListener("click", () => { state.paymentListExpanded = !state.paymentListExpanded; renderCheckout(); });
+          const copy = document.getElementById("inlineCopyPaymentBtn");
+          if (copy && pm.accountNumber) copy.addEventListener("click", () => copyTextToClipboard(pm.accountNumber, `Copied ${pm.label}`));
         }
-
         if (expandedList) {
-          if (!state.paymentListExpanded) {
-            expandedList.classList.add("hidden");
-            expandedList.innerHTML = "";
-          } else {
-            expandedList.classList.remove("hidden");
-            expandedList.innerHTML = state.paymentMethods
-              .map((method) => {
-                const selected = method.id === pm.id;
-                const statusLabel = method.isKpay
-                  ? `${method.accountNumber || DEFAULT_KPAY_NUMBER} • ${method.accountName || DEFAULT_KPAY_NAME}`
-                  : t("noAvailableText");
-                return `
-                  <button
-                    type="button"
-                    data-pm-select="${method.id}"
-                    class="flex w-full items-center justify-between gap-2 border px-2.5 py-2 text-left transition ${
-                      selected
-                        ? "border-purple-300 bg-purple-700/35"
-                        : "border-purple-400/20 bg-[#120926] hover:border-purple-400/45"
-                    }"
-                  >
-                    <span class="flex items-center gap-2 min-w-0">
-                      ${getMethodBadgeSquare(method)}
-                      <span class="truncate text-xs font-extrabold text-white">${method.label}</span>
-                    </span>
-                    <span class="shrink-0 text-[10px] font-extrabold ${
-                      method.isKpay ? "text-emerald-300" : "text-rose-300"
-                    }">${statusLabel}</span>
-                  </button>
-                `;
-              })
-              .join("");
-
-            expandedList.querySelectorAll("[data-pm-select]").forEach((btn) => {
-              btn.addEventListener("click", () => {
-                const chosenId = btn.getAttribute("data-pm-select");
-                const chosen = state.paymentMethods.find((m) => m.id === chosenId);
-                if (!chosen) return;
-                state.selectedPaymentId = chosen.id;
-                saveState();
-                renderCheckout();
-                if (!chosen.isKpay) {
-                  showToast(`${chosen.label}: ${t("noAvailableText")}`);
-                }
-              });
-            });
-          }
+          expandedList.classList.toggle("hidden", !state.paymentListExpanded);
+          expandedList.innerHTML = state.paymentListExpanded ? usable.map((method) => `
+            <button type="button" data-pm-select="${method.id}" class="flex w-full items-center justify-between gap-2 border px-3 py-2 text-left ${method.id === pm.id ? "border-purple-300 bg-purple-700/35" : "border-purple-400/20 bg-[#120926]"}">
+              <span class="flex items-center gap-2">${getMethodBadgeSquare(method)}<span class="text-xs font-extrabold text-white">${method.label}</span></span>
+              <span class="text-[10px] font-bold text-emerald-300">${method.accountNumber ? "Available" : "Not configured"}</span>
+            </button>`).join("") : "";
+          expandedList.querySelectorAll("[data-pm-select]").forEach((btn) => btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-pm-select");
+            const chosen = usable.find((m) => m.id === id);
+            if (!chosen) return;
+            state.selectedPaymentId = chosen.id;
+            state.paymentListExpanded = false;
+            saveState(); renderCheckout();
+          }));
         }
       }
 
@@ -2952,7 +2856,7 @@
           });
         }
 
-        const activePm = state.paymentMethods.find((x) => x.id === state.selectedPaymentId && x.isKpay) || getKpayMethod();
+        const activePm = state.paymentMethods.find((x) => x.id === state.selectedPaymentId && ["kpay", "wavepay"].includes(x.id)) || getKpayMethod();
         renderPaymentMethodBlock(activePm);
 
         const promoStatus = document.getElementById("promoAppliedStatus");
@@ -3081,39 +2985,10 @@
           </div>
           `
         );
-if (window.AuraNativeGoogle &&
-    typeof window.AuraNativeGoogle.addEventListener === "function") {
-  window.AuraNativeGoogle.addEventListener("message", async (event) => {
-    const idToken = event.data;
-    if (!idToken || idToken.startsWith("__AURA_GOOGLE_ERROR__")) {
-      showToast("Google Login မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။");
-      return;
-    }
 
-    try {
-      const credential = firebase.auth.GoogleAuthProvider.credential(idToken);
-      const result = await auraAuth.signInWithCredential(credential);
-      if (result && result.user) {
-        applyAuraFirebaseUser(result.user);
-        showToast("Google Login အောင်မြင်ပါပြီ။");
-        openAccountProfileModal();
-      }
-    } catch (err) {
-      console.error("AURA Native Google Login:", err);
-    Toast.makeText(MainActivity.this,
-        "Google Error: " + e.getClass().getSimpleName() + " / " + e.getMessage(),
-        Toast.LENGTH_LONG).show();
-    }
-  });
-}
         const quickGoogleBtn = document.getElementById("googleQuickSignInBtn");
         if (quickGoogleBtn) {
           quickGoogleBtn.addEventListener("click", async () => {
-            if (window.AuraNativeGoogle &&
-    typeof window.AuraNativeGoogle.postMessage === "function") {
-  window.AuraNativeGoogle.postMessage("signIn");
-  return;
-}
             if (!auraAuth) {
               showToast("Firebase မချိတ်ဆက်ရသေးပါ။ Internet သို့မဟုတ် Firebase Config ကိုစစ်ပါ။");
               return;
@@ -3196,6 +3071,11 @@ if (window.AuraNativeGoogle &&
           avatarUpload.addEventListener("change", (e) => {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
+            if (f.size > 300 * 1024) {
+              showToast("PNG ပြေစာဖိုင် 300 KB အောက်သာ တင်နိုင်ပါသည်။");
+              clearReceiptSelection();
+              return;
+            }
             const reader = new FileReader();
             reader.onload = () => {
               state.user.avatar = String(reader.result || "");
@@ -4233,7 +4113,7 @@ Date: ${ord.date}`;
         if (savePkgBtn) {
           savePkgBtn.addEventListener("click", async () => {
             const target = state.catalog.find((i) => i.id === state.adminEditCatalogId) || state.catalog[0];
-            if (!target || !auraFunctions || !isCurrentUserAdmin()) {
+            if (!target || !auraDb || !isCurrentUserAdmin()) {
               showToast("Cloud ဈေးနှုန်းပြင်ရန် Owner Admin Login လိုအပ်ပါသည်။");
               return;
             }
@@ -4249,15 +4129,15 @@ Date: ${ord.date}`;
 
             savePkgBtn.disabled = true;
             try {
-              const saveCatalog = auraFunctions.httpsCallable("adminSaveCatalog");
-              const result = await saveCatalog({
-                items: [{
-                  id: target.id,
-                  name: target.fullName || target.name,
-                  category: target.category,
-                  packages: packageDraft
-                }]
-              });
+              const packagePrices = {};
+              packageDraft.forEach((pkg) => { if (pkg.enabled !== false) packagePrices[String(pkg.id)] = Number(pkg.price); });
+              await auraDb.collection("Catalog").doc(String(target.id)).set({
+                name: target.fullName || target.name,
+                category: target.category,
+                packages: packageDraft,
+                packagePrices,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
 
               target.packages = (target.packages || []).map((pkg, idx) =>
                 Object.assign({}, pkg, packageDraft[idx])
@@ -4266,7 +4146,7 @@ Date: ${ord.date}`;
               renderCatalog();
               renderCheckout();
               openAdminDashboardModal();
-              showToast(`Cloud Catalog ${result.data?.saved || 0} ခု သိမ်းပြီးပါပြီ။`);
+              showToast("Cloud Catalog ဈေးနှုန်း သိမ်းပြီးပါပြီ။");
             } catch (err) {
               console.error("AURA publish catalog:", err);
               showToast("Cloud Catalog မသိမ်းနိုင်ပါ: " + (err.message || err.code || "Unknown error"));
@@ -4344,17 +4224,17 @@ Date: ${ord.date}`;
             renderHeader();
             renderMarquee();
             renderCheckout();
-            if (!auraFunctions || !isCurrentUserAdmin()) {
+            if (!auraDb || !isCurrentUserAdmin()) {
               showToast("Local Settings သိမ်းပြီးပါပြီ။ Cloud သိမ်းရန် Owner Admin Login လိုအပ်ပါသည်။");
               return;
             }
             saveAllSettings.disabled = true;
             try {
-              const savePayments = auraFunctions.httpsCallable("adminSavePaymentSettings");
-              await savePayments({
+              await auraDb.collection("StoreSettings").doc("paymentMethods").set({
                 kpay: { accountName: kpay.accountName, accountNumber: kpay.accountNumber },
-                wavepay: { accountName: wavepay ? wavepay.accountName : "", accountNumber: wavepay ? wavepay.accountNumber : "" }
-              });
+                wavepay: { accountName: wavepay ? wavepay.accountName : "", accountNumber: wavepay ? wavepay.accountNumber : "" },
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
               showToast("KPay / WavePay Settings ကို Cloud မှာ သိမ်းပြီးပါပြီ။");
             } catch (err) {
               console.error("AURA save payment settings:", err);
@@ -4672,6 +4552,11 @@ Date: ${ord.date}`;
               clearReceiptSelection();
               return;
             }
+            if (f.size > 300 * 1024) {
+              showToast("PNG ပြေစာဖိုင် 300 KB အောက်သာ တင်နိုင်ပါသည်။");
+              clearReceiptSelection();
+              return;
+            }
             const reader = new FileReader();
             reader.onload = () => {
               currentOrderReceiptDataUrl = String(reader.result || "");
@@ -4706,90 +4591,66 @@ Date: ${ord.date}`;
         const submitOrderBtn = document.getElementById("submitOrderBtn");
         if (submitOrderBtn) {
           submitOrderBtn.addEventListener("click", async () => {
-            if (!auraAuthReady || !auraFirebaseUser) {
-              showToast("ဝယ်ယူရန် Google Account အရင်ဝင်ပါ။");
+            if (!auraAuthReady || !auraFirebaseUser || !auraDb) {
+              showToast("Order တင်ရန် Google Account အရင်ဝင်ပါ။");
               openAccountProfileModal();
               return;
             }
-            if (!auraFunctions) {
-              showToast("Wallet Backend မချိတ်ဆက်ရသေးပါ။");
-              return;
-            }
-            if (state.user && state.user.suspended) {
-              showToast("ဤအကောင့်ကို ခေတ္တပိတ်သိမ်းထားပါသည်။");
-              return;
-            }
-
+            if (state.user && state.user.suspended) { showToast("ဤအကောင့်ကို ခေတ္တပိတ်ထားပါသည်။"); return; }
             const item = getSelectedItem();
             const pkg = getSelectedPackage(item);
             const amount = Number(pkg && pkg.price);
             const primaryId = (document.getElementById("orderPrimaryIdInput").value || "").trim();
-            const zoneIdInput = document.getElementById("orderZoneIdInput");
-            const zoneId = item.secondaryLabel && zoneIdInput ? (zoneIdInput.value || "").trim() : "";
-
-            if (!item || !pkg || !Number.isSafeInteger(amount) || amount <= 0) {
-              showToast("Game / Package ရွေးချယ်မှု မမှန်ပါ။");
-              return;
-            }
-            if (!primaryId) {
-              showToast(`ကျေးဇူးပြု၍ ${item.primaryLabel || "Account / Player ID"} ထည့်သွင်းပါ။`);
-              return;
-            }
-            if (item.secondaryLabel && !zoneId) {
-              showToast(`ကျေးဇူးပြု၍ ${item.secondaryLabel} ထည့်သွင်းပါ။`);
-              return;
-            }
-            if (Number(state.balance) < amount) {
-              showToast("Wallet Balance မလုံလောက်ပါ။ Wallet Top-Up အရင်လုပ်ပါ။");
-              openWalletTopUpModal("pending");
-              return;
-            }
-
+            const zoneInput = document.getElementById("orderZoneIdInput");
+            const zoneId = item.secondaryLabel && zoneInput ? (zoneInput.value || "").trim() : "";
+            const phone = (document.getElementById("orderPayerPhoneInput")?.value || "").trim();
+            const pm = state.paymentMethods.find((m) => m.id === state.selectedPaymentId && ["kpay", "wavepay"].includes(m.id));
+            if (!item || !pkg || !Number.isSafeInteger(amount) || amount <= 0) { showToast("Game / Package ရွေးချယ်မှု မမှန်ပါ။"); return; }
+            if (!primaryId) { showToast(`ကျေးဇူးပြု၍ ${item.primaryLabel || "Player ID"} ထည့်ပါ။`); return; }
+            if (item.secondaryLabel && !zoneId) { showToast(`ကျေးဇူးပြု၍ ${item.secondaryLabel} ထည့်ပါ။`); return; }
+            if (!pm || !pm.accountNumber || !pm.accountName) { showToast("ရွေးထားသော Payment အကောင့်အချက်အလက် မပြည့်စုံပါ။"); return; }
+            if (!/^09[0-9]{7,9}$/.test(phone.replace(/[\s-]/g, ""))) { showToast("ငွေလွှဲသူ ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ။"); return; }
+            if (!currentOrderReceiptDataUrl || !currentOrderReceiptDataUrl.startsWith("data:image/png;base64,") || currentOrderReceiptDataUrl.length > 420000) { showToast("300 KB အောက် PNG ပြေစာတင်ပေးပါ။"); return; }
             captureCurrentIdInputsToSaved();
             submitOrderBtn.disabled = true;
-            submitOrderBtn.textContent = "Processing Wallet Purchase...";
+            submitOrderBtn.textContent = "Submitting Order...";
             try {
-              const randomPart = (window.crypto && crypto.getRandomValues)
-                ? Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(16).padStart(2, "0")).join("")
-                : (Date.now().toString(36) + Math.random().toString(36).slice(2, 14));
-              const idempotencyKey = ("AURA" + Date.now().toString(36) + randomPart).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100);
-              const purchase = auraFunctions.httpsCallable("purchaseWithWallet");
-              const result = await purchase({
-                amount,
+              const orderRef = auraDb.collection("Orders").doc();
+              const methodName = pm.id === "wavepay" ? "WavePay" : "KBZPay";
+              const orderData = {
+                uid: auraFirebaseUser.uid,
+                userEmail: auraFirebaseUser.email || "",
+                transactionID: orderRef.id,
+                product: `${item.fullName || item.name} - ${pkg.label}`,
                 gameId: String(item.id),
+                category: String(item.category || "games"),
                 packageId: String(pkg.id),
+                packageLabel: String(pkg.label || pkg.id),
                 playerID: primaryId,
                 serverID: zoneId,
-                idempotencyKey
-              });
-              state.promoCode = "";
-              state.promoDiscount = 0;
-              const orderId = result.data && result.data.orderId;
-              if (orderId && !state.orders.some((o) => o.id === orderId)) {
-                state.orders.push({
-                  id: orderId, voucherCode: orderId, serviceId: String(item.id), serviceCategory: item.category || "games",
-                  serviceName: `${item.fullName || item.name} - ${pkg.label}`,
-                  packageId: String(pkg.id), packageLabel: pkg.label,
-                  primaryId, zoneId, price: amount, paymentLabel: "WALLET",
-                  status: "PENDING", createdAt: Date.now(), date: new Date().toLocaleString(),
-                  cloudOrder: true, uid: auraFirebaseUser.uid
-                });
-              }
-              saveState();
-              renderHeader();
-              renderCheckout();
-              showToast(result.data && result.data.duplicate
-                ? "ဒီ Order ကို အရင်တင်ပြီးသားဖြစ်ပါတယ်။"
-                : `Wallet မှ ${formatMMK(amount)} ဖြတ်ပြီး Order တင်ပြီးပါပြီ။`);
-              // Cloud snapshots update balance and order history; show a short confirmation meanwhile.
-              if (orderId) openOrdersVoucherModal(orderId);
+                price: amount,
+                paymentMethod: methodName,
+                payerPhone: phone,
+                receiptDataUrl: currentOrderReceiptDataUrl,
+                receiptFileName: "receipt.png",
+                status: "Pending",
+                isDemo: false,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              };
+              await orderRef.set(orderData);
+              clearReceiptSelection();
+              const phoneInput = document.getElementById("orderPayerPhoneInput");
+              if (phoneInput) phoneInput.value = "";
+              state.promoCode = ""; state.promoDiscount = 0;
+              saveState(); renderHeader(); renderCheckout();
+              showToast("Order တင်ပြီးပါပြီ။ Admin က ငွေလွှဲမှုစစ်ဆေးပြီး Diamond ပို့ပေးပါမည်။");
+              openOrdersVoucherModal(orderRef.id);
             } catch (err) {
-              console.error("AURA wallet purchase:", err);
-              const message = err && (err.message || err.code) || "Backend error";
-              showToast("Wallet ဝယ်ယူမှု မအောင်မြင်ပါ: " + message);
+              console.error("AURA manual payment order:", err);
+              showToast("Order တင်မရပါ: " + (err.code || err.message || "Firestore Rules ကိုစစ်ပါ။"));
             } finally {
               submitOrderBtn.disabled = false;
-              submitOrderBtn.innerHTML = '💜 <span>Wallet ဖြင့် ဝယ်ယူမည်</span>';
+              submitOrderBtn.innerHTML = '💜 <span>ငွေလွှဲပြီး Order တင်မည်</span>';
             }
           });
         }
