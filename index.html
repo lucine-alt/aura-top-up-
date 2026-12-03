@@ -2184,7 +2184,13 @@
       }
 
       function isCurrentUserAdmin() {
-        return Boolean(state.user && state.user.signedIn && isEmailAdmin(state.user.email));
+        // Cloud writes must use the real Firebase Auth user, not cached/local UI state.
+        return Boolean(
+          auraFirebaseUser &&
+          auraFirebaseUser.email &&
+          auraFirebaseUser.email.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL &&
+          auraFirebaseUser.emailVerified === true
+        );
       }
 
       function getKpayMethod() {
@@ -4129,6 +4135,8 @@ Date: ${ord.date}`;
 
             savePkgBtn.disabled = true;
             try {
+              // Refresh the real Firebase ID token so Firestore Rules receive current admin claims.
+              await auraFirebaseUser.getIdToken(true);
               const packagePrices = {};
               packageDraft.forEach((pkg) => { if (pkg.enabled !== false) packagePrices[String(pkg.id)] = Number(pkg.price); });
               await auraDb.collection("Catalog").doc(String(target.id)).set({
