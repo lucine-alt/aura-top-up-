@@ -3100,7 +3100,9 @@ if (window.AuraNativeGoogle &&
       }
     } catch (err) {
       console.error("AURA Native Google Login:", err);
-      showToast("Google Login မအောင်မြင်ပါ: " + (err.code || err.message));
+    Toast.makeText(MainActivity.this,
+        "Google Error: " + e.getClass().getSimpleName() + " / " + e.getMessage(),
+        Toast.LENGTH_LONG).show();
     }
   });
 }
