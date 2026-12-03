@@ -3081,10 +3081,37 @@
           </div>
           `
         );
+if (window.AuraNativeGoogle &&
+    typeof window.AuraNativeGoogle.addEventListener === "function") {
+  window.AuraNativeGoogle.addEventListener("message", async (event) => {
+    const idToken = event.data;
+    if (!idToken || idToken.startsWith("__AURA_GOOGLE_ERROR__")) {
+      showToast("Google Login မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။");
+      return;
+    }
 
+    try {
+      const credential = firebase.auth.GoogleAuthProvider.credential(idToken);
+      const result = await auraAuth.signInWithCredential(credential);
+      if (result && result.user) {
+        applyAuraFirebaseUser(result.user);
+        showToast("Google Login အောင်မြင်ပါပြီ။");
+        openAccountProfileModal();
+      }
+    } catch (err) {
+      console.error("AURA Native Google Login:", err);
+      showToast("Google Login မအောင်မြင်ပါ: " + (err.code || err.message));
+    }
+  });
+}
         const quickGoogleBtn = document.getElementById("googleQuickSignInBtn");
         if (quickGoogleBtn) {
           quickGoogleBtn.addEventListener("click", async () => {
+            if (window.AuraNativeGoogle &&
+    typeof window.AuraNativeGoogle.postMessage === "function") {
+  window.AuraNativeGoogle.postMessage("signIn");
+  return;
+}
             if (!auraAuth) {
               showToast("Firebase မချိတ်ဆက်ရသေးပါ။ Internet သို့မဟုတ် Firebase Config ကိုစစ်ပါ။");
               return;
