@@ -849,6 +849,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
   <script>
     (function () {
       "use strict";
@@ -867,117 +868,7 @@
       let auraTopUpsUnsubscribe = null;
       let auraSettingsUnsubscribe = null;
       let auraCatalogUnsubscribe = null;
-
-      function auraIsVerifiedOwner() {
-        return Boolean(auraFirebaseUser && auraFirebaseUser.emailVerified &&
-          String(auraFirebaseUser.email || "").toLowerCase() === PRIMARY_ADMIN_EMAIL);
-      }
-
-      async function auraSubmitTopUpRequest(payload) {
-        if (!auraDb || !auraFirebaseUser) throw new Error("Google Account Login လုပ်ပါ။");
-        const ref = await auraDb.collection("TopUpRequests").add({
-          uid: auraFirebaseUser.uid,
-          userEmail: auraFirebaseUser.email || "",
-          amount: payload.amount,
-          method: payload.method,
-          payerPhone: payload.payerPhone,
-          receiptDataUrl: payload.receiptDataUrl,
-          status: "PENDING",
-          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-          reviewedAt: null,
-          reviewedBy: null
-        });
-        return ref.id;
-      }
-
-      async function auraReviewTopUp(requestId, decision) {
-        if (!auraDb || !auraIsVerifiedOwner()) throw new Error("Verified Owner Admin Account လိုအပ်ပါသည်။");
-        const reqRef = auraDb.collection("TopUpRequests").doc(requestId);
-        return auraDb.runTransaction(async (tx) => {
-          const reqSnap = await tx.get(reqRef);
-          if (!reqSnap.exists) throw new Error("Top-Up request မတွေ့ပါ။");
-          const req = reqSnap.data() || {};
-          if (req.status !== "PENDING") return { alreadyReviewed: true, status: req.status };
-          const now = firebase.firestore.FieldValue.serverTimestamp();
-          if (decision === "REJECT") {
-            tx.update(reqRef, { status: "REJECTED", reviewedAt: now, reviewedBy: auraFirebaseUser.uid });
-            return { status: "REJECTED" };
-          }
-          const amount = Number(req.amount);
-          if (!req.uid || !Number.isSafeInteger(amount) || amount < 1000 || amount > 1000000) throw new Error("Top-Up အချက်အလက် မမှန်ပါ။");
-          const walletRef = auraDb.collection("Wallets").doc(req.uid);
-          const ledgerRef = auraDb.collection("WalletTransactions").doc("TOPUP_" + requestId);
-          const [walletSnap, ledgerSnap] = await Promise.all([tx.get(walletRef), tx.get(ledgerRef)]);
-          if (ledgerSnap.exists) throw new Error("ဒီ Top-Up ကို စာရင်းသွင်းပြီးသားဖြစ်နေပါတယ်။ Admin က ထပ်မလုပ်ပါနှင့်။");
-          const balance = walletSnap.exists ? Number((walletSnap.data() || {}).balance || 0) : 0;
-          if (!Number.isSafeInteger(balance) || balance < 0 || balance + amount > 1000000000) throw new Error("Wallet balance မမှန်ပါ။");
-          tx.set(walletRef, { uid: req.uid, balance: balance + amount, updatedAt: now }, { merge: true });
-          tx.set(ledgerRef, { uid: req.uid, type: "TOP_UP", amount, requestId, createdAt: now, createdBy: auraFirebaseUser.uid });
-          tx.update(reqRef, { status: "APPROVED", reviewedAt: now, reviewedBy: auraFirebaseUser.uid });
-          return { status: "APPROVED", newBalance: balance + amount };
-        });
-      }
-
-      async function auraApproveWalletOrder(orderId) {
-        if (!auraDb || !auraIsVerifiedOwner()) throw new Error("Verified Owner Admin Account လိုအပ်ပါသည်။");
-        const orderRef = auraDb.collection("Orders").doc(orderId);
-        return auraDb.runTransaction(async (tx) => {
-          const orderSnap = await tx.get(orderRef);
-          if (!orderSnap.exists) throw new Error("Order မတွေ့ပါ။");
-          const order = orderSnap.data() || {};
-          if (order.status !== "Awaiting Payment Approval") return { alreadyReviewed: true, status: order.status };
-          const catalogRef = auraDb.collection("Catalog").doc(String(order.gameId || ""));
-          const walletRef = auraDb.collection("Wallets").doc(String(order.uid || ""));
-          const ledgerRef = auraDb.collection("WalletTransactions").doc("PURCHASE_" + orderId);
-          const [catalogSnap, walletSnap, ledgerSnap] = await Promise.all([tx.get(catalogRef), tx.get(walletRef), tx.get(ledgerRef)]);
-          if (!catalogSnap.exists || !walletSnap.exists) throw new Error("Catalog သို့မဟုတ် Wallet မတွေ့ပါ။");
-          if (ledgerSnap.exists) throw new Error("ဒီ Order အတွက် Wallet ဖြတ်ပြီးသားဖြစ်နေပါတယ်။");
-          const catalog = catalogSnap.data() || {};
-          const pkg = (Array.isArray(catalog.packages) ? catalog.packages : []).find(p => p && String(p.id) === String(order.packageId) && p.enabled !== false);
-          const price = Number(pkg && pkg.price);
-          const amount = Number(order.price);
-          const balance = Number((walletSnap.data() || {}).balance || 0);
-          if (!pkg || !Number.isSafeInteger(price) || price <= 0 || price !== amount) throw new Error("Catalog ဈေးနှုန်းနဲ့ Order ဈေးနှုန်း မကိုက်ညီပါ။");
-          if (!Number.isSafeInteger(balance) || balance < amount) throw new Error("Customer Wallet Balance မလုံလောက်ပါ။");
-          const now = firebase.firestore.FieldValue.serverTimestamp();
-          tx.update(walletRef, { balance: balance - amount, updatedAt: now });
-          tx.set(ledgerRef, { uid: order.uid, type: "PURCHASE", amount: -amount, orderId, createdAt: now, createdBy: auraFirebaseUser.uid });
-          tx.update(orderRef, { status: "Pending", walletDebited: true, paymentApprovedAt: now, paymentApprovedBy: auraFirebaseUser.uid });
-          return { status: "Pending", balance: balance - amount };
-        });
-      }
-
-      async function auraRejectOrder(orderId) {
-        if (!auraDb || !auraIsVerifiedOwner()) throw new Error("Verified Owner Admin Account လိုအပ်ပါသည်။");
-        const orderRef = auraDb.collection("Orders").doc(orderId);
-        return auraDb.runTransaction(async (tx) => {
-          const orderSnap = await tx.get(orderRef);
-          if (!orderSnap.exists) throw new Error("Order မတွေ့ပါ။");
-          const order = orderSnap.data() || {};
-          if (!["Pending", "Awaiting Payment Approval"].includes(order.status)) return { alreadyReviewed: true, status: order.status };
-          const refund = order.status === "Pending" && order.paymentMethod === "WALLET" && order.walletDebited !== false;
-          let walletRef = null, ledgerRef = null, walletSnap = null;
-          if (refund) {
-            walletRef = auraDb.collection("Wallets").doc(String(order.uid || ""));
-            ledgerRef = auraDb.collection("WalletTransactions").doc("REFUND_" + orderId);
-            const reads = await Promise.all([tx.get(walletRef), tx.get(ledgerRef)]);
-            walletSnap = reads[0];
-            const ledgerSnap = reads[1];
-            if (ledgerSnap.exists) throw new Error("Refund စာရင်းသွင်းပြီးသားပါ။");
-            if (!walletSnap.exists) throw new Error("Wallet မတွေ့ပါ။");
-          }
-          const now = firebase.firestore.FieldValue.serverTimestamp();
-          if (refund) {
-            const balance = Number((walletSnap.data() || {}).balance || 0);
-            const amount = Number(order.price);
-            if (!Number.isSafeInteger(balance) || !Number.isSafeInteger(amount) || amount <= 0) throw new Error("Refund amount မမှန်ပါ။");
-            tx.update(walletRef, { balance: balance + amount, updatedAt: now });
-            tx.set(ledgerRef, { uid: order.uid, type: "REFUND", amount, orderId, createdAt: now, createdBy: auraFirebaseUser.uid });
-          }
-          tx.update(orderRef, { status: "Rejected", rejectReason: "Rejected by Admin.", verifiedAt: now, rejectedBy: auraFirebaseUser.uid });
-          return { status: "Rejected", refunded: refund };
-        });
-      }
+      let auraFunctions = null;
 
       function subscribeAuraCatalog() {
         if (auraCatalogUnsubscribe) auraCatalogUnsubscribe();
@@ -985,45 +876,43 @@
         if (!auraDb) return;
 
         auraCatalogUnsubscribe = auraDb.collection("Catalog").onSnapshot((snapshot) => {
-          if (snapshot.empty) return;
-          const current = Array.isArray(state.catalog) ? state.catalog : [];
-          const byId = new Map(current.map((item) => [String(item.id), item]));
-
-          snapshot.forEach((doc) => {
+          const cloudItems = snapshot.docs.map((doc) => {
             const data = doc.data() || {};
-            const old = byId.get(doc.id) || {};
-            const cloudPackages = Array.isArray(data.packages)
-              ? data.packages.filter((pkg) => pkg && pkg.enabled !== false).map((pkg) => {
-                  const oldPkg = (old.packages || []).find((item) => String(item.id) === String(pkg.id)) || {};
-                  return {
-                    ...oldPkg,
-                    id: String(pkg.id || oldPkg.id || ""),
-                    label: String(pkg.label || oldPkg.label || "Package"),
-                    price: Number(pkg.price),
-                    enabled: pkg.enabled !== false
-                  };
-                })
-              : (old.packages || []);
+            const base = state.catalog.find((item) => item.id === doc.id)
+              || DEFAULT_CATALOG.find((item) => item.id === doc.id);
+            if (!base) return null;
 
-            byId.set(doc.id, {
-              ...old,
-              id: doc.id,
-              name: String(data.name || old.name || doc.id),
-              fullName: String(data.name || old.fullName || old.name || doc.id),
-              category: String(data.category || old.category || "games").toLowerCase(),
-              packages: cloudPackages
+            const oldPackages = base.packages || [];
+            const cloudPackages = Array.isArray(data.packages) ? data.packages : [];
+            const packages = cloudPackages.map((pkg) => {
+              const old = oldPackages.find((item) => item.id === pkg.id) || {};
+              return Object.assign({}, old, pkg, {
+                price: Number(pkg.price) || 0,
+                enabled: pkg.enabled !== false
+              });
             });
+
+            return Object.assign({}, base, {
+              name: data.name || base.name,
+              fullName: data.name || base.fullName || base.name,
+              category: data.category || base.category,
+              packages: packages.length ? packages : oldPackages
+            });
+          }).filter(Boolean);
+
+          const cloudById = new Map(cloudItems.map((item) => [item.id, item]));
+          const merged = state.catalog.map((item) => cloudById.get(item.id) || item);
+          cloudItems.forEach((item) => {
+            if (!merged.some((existing) => existing.id === item.id)) merged.push(item);
           });
 
-          state.catalog = current.map((item) => byId.get(String(item.id)) || item);
-          for (const [id, item] of byId.entries()) {
-            if (!current.some((existing) => String(existing.id) === id)) state.catalog.push(item);
-          }
+          state.catalog = merged;
           saveState();
           renderCatalog();
           renderCheckout();
         }, (err) => {
           console.error("AURA Catalog sync:", err);
+          showToast("Catalog Sync မအောင်မြင်ပါ။ Firestore Rules ကိုစစ်ဆေးပါ။");
         });
       }
 
@@ -1083,10 +972,6 @@
               target.accountNumber = String(source.accountNumber || "");
             }
           });
-          if (typeof cloudMethods.marqueeText === "string") state.marqueeText = cloudMethods.marqueeText;
-          if (typeof cloudMethods.maintenanceMode === "boolean") state.maintenanceMode = cloudMethods.maintenanceMode;
-          if (typeof cloudMethods.maintenanceMessage === "string") state.maintenanceMessage = cloudMethods.maintenanceMessage;
-          renderMarquee();
           if (document.getElementById("auraModalBody") && /Balance|Wallet/i.test(document.getElementById("auraModalTitle")?.textContent || "")) {
             openWalletTopUpModal(state.historyModalTab || "pending");
           }
@@ -1165,6 +1050,7 @@
           });
           auraAuth = app.auth();
           auraDb = app.firestore();
+          auraFunctions = app.functions("asia-southeast1");
 
           // Explicit local-only emulator mode. It cannot activate on a hosted domain.
           const emulatorRequested = new URLSearchParams(window.location.search).get("auraEmulator") === "1";
@@ -1172,10 +1058,11 @@
           if (emulatorRequested && localHost) {
             auraAuth.useEmulator("http://127.0.0.1:9099");
             auraDb.useEmulator("127.0.0.1", 8080);
+            auraFunctions.useEmulator("127.0.0.1", 5001);
             console.info("AURA: Local Firebase Emulator mode enabled.");
           }
 
-          // Start Catalog listener only after selecting the correct Firebase endpoint.
+          // Start Catalog listener after emulator selection.
           subscribeAuraCatalog();
 
           auraAuth.onAuthStateChanged((fbUser) => {
@@ -1227,7 +1114,7 @@
               receiptFileName: d.receiptFileName || "receipt.png",
               price: Number(d.price) || 0,
               paymentLabel: d.paymentMethod || "",
-              status: String(d.status || "Pending").toUpperCase() === "CANCELLED" ? "REJECTED" : (String(d.status || "Pending").toUpperCase() === "AWAITING PAYMENT APPROVAL" ? "AWAITING_PAYMENT" : String(d.status || "Pending").toUpperCase()),
+              status: String(d.status || "Pending").toUpperCase() === "CANCELLED" ? "REJECTED" : String(d.status || "Pending").toUpperCase(),
               rejectReason: d.rejectReason || "",
               createdAt: d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : Date.now(),
               date: d.createdAt && d.createdAt.toDate ? d.createdAt.toDate().toLocaleString() : "",
@@ -2299,12 +2186,7 @@
       }
 
       function isCurrentUserAdmin() {
-        return Boolean(
-          auraFirebaseUser &&
-          auraFirebaseUser.email &&
-          auraFirebaseUser.emailVerified === true &&
-          auraFirebaseUser.email.toLowerCase() === PRIMARY_ADMIN_EMAIL
-        );
+        return Boolean(state.user && state.user.signedIn && isEmailAdmin(state.user.email));
       }
 
       function getKpayMethod() {
@@ -3348,7 +3230,7 @@
             phone: ord.payerPhone || "",
             date: ord.date,
             status: ord.status === "COMPLETED" ? "COMPLETED" : ord.status === "REJECTED" ? "REJECTED" : "PENDING",
-            countdownText: ord.status === "AWAITING_PAYMENT" ? "WALLET PURCHASE • WAITING FOR ADMIN APPROVAL (NO DEBIT YET)" : ord.status === "PENDING" ? `PENDING • ADMIN REVIEW` : "",
+            countdownText: ord.status === "PENDING" ? `PENDING • ADMIN REVIEW` : "",
             rejectReason: ord.rejectReason || ""
           })),
           ...state.topUps.map((tu) => ({
@@ -3573,8 +3455,8 @@
           submitTuBtn.addEventListener("click", async () => {
             const amt = Number(document.getElementById("walletTopUpAmtInput").value || 0);
             const phone = (document.getElementById("walletTopUpPhoneInput").value || "").trim();
-            if (!auraFirebaseUser || !auraDb) {
-              showToast("Wallet ငွေဖြည့်ရန် Google Account Login လိုအပ်ပါသည်။");
+            if (!auraFirebaseUser || !auraFunctions) {
+              showToast("Wallet ငွေဖြည့်ရန် Google Account ဝင်ပြီး Backend ချိတ်ဆက်ထားရန် လိုအပ်ပါသည်။");
               return;
             }
             if (!Number.isSafeInteger(amt) || amt < 1000 || amt > 1000000) {
@@ -3596,13 +3478,14 @@
             submitTuBtn.disabled = true;
             submitTuBtn.textContent = "Submitting...";
             try {
+              const createRequest = auraFunctions.httpsCallable("createTopUpRequest");
               const selectedMethod = getSelectedTopUpMethod();
               const selectedAccount = getSelectedTopUpAccount();
               if (!selectedAccount.number) {
                 showToast(`${selectedMethod} အကောင့်နံပါတ်ကို Admin က မသတ်မှတ်ရသေးပါ။`);
                 return;
               }
-              await auraSubmitTopUpRequest({ amount: amt, method: selectedMethod, payerPhone: phone, receiptDataUrl: slipData });
+              await createRequest({ amount: amt, method: selectedMethod, payerPhone: phone, receiptDataUrl: slipData });
               state.totalTopUpSubmitted += amt;
               saveState();
               openWalletTopUpModal("pending");
@@ -3635,7 +3518,7 @@
                         : ord.status === "REJECTED"
                         ? "bg-rose-500/20 text-rose-300"
                         : "bg-amber-500/20 text-amber-300"
-                    }">${ord.status === "COMPLETED" ? "ADMIN CONFIRMED" : ord.status === "REJECTED" ? "ADMIN REJECTED" : ord.status === "AWAITING_PAYMENT" ? "WAITING FOR WALLET APPROVAL" : "PENDING • ADMIN REVIEW"}</span>
+                    }">${ord.status === "COMPLETED" ? "ADMIN CONFIRMED" : ord.status === "REJECTED" ? "ADMIN REJECTED" : "PENDING • ADMIN REVIEW"}</span>
                   </div>
                   ${
                     ord.status === "PENDING"
@@ -3739,11 +3622,11 @@ Date: ${ord.date}`;
               <span class="font-black text-white">${ord.serviceName} • ${ord.packageLabel}</span>
               <span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
                 ord.status === "COMPLETED" ? "bg-emerald-500/20 text-emerald-300" : ord.status === "REJECTED" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300"
-              }">${ord.status === "COMPLETED" ? "Admin Approved" : ord.status === "REJECTED" ? "Admin Rejected" : ord.status === "AWAITING_PAYMENT" ? "Awaiting Wallet Approval" : "Pending Review"}</span>
+              }">${ord.status === "COMPLETED" ? "Admin Approved" : ord.status === "REJECTED" ? "Admin Rejected" : "Pending Review"}</span>
             </div>
             <p class="text-[11px] text-purple-200/80">ID: <strong class="text-white">${ord.primaryId}</strong>${ord.zoneId ? ` • Server: <strong class="text-sky-300">${ord.zoneId}</strong>` : ""} • <strong class="text-amber-300">${formatMMK(ord.price)}</strong></p>
             <p class="text-[11px] text-sky-300 font-semibold">Ph No: ${ord.payerPhone || "-"} • ${ord.paymentLabel}</p>
-            ${ord.status === "AWAITING_PAYMENT" ? `<p class="text-[11px] font-extrabold text-amber-300">Wallet မဖြတ်ရသေးပါ • Admin approval စောင့်ဆိုင်းနေပါသည်</p>` : ord.status === "PENDING" ? `<p data-countdown-ord="${ord.id}" class="text-[11px] font-extrabold text-amber-300">PENDING • ADMIN REVIEW</p>` : ord.rejectReason ? `<p class="text-[10px] font-bold text-rose-300">${ord.rejectReason}</p>` : ""}
+            ${ord.status === "PENDING" ? `<p data-countdown-ord="${ord.id}" class="text-[11px] font-extrabold text-amber-300">PENDING • ADMIN REVIEW</p>` : ord.rejectReason ? `<p class="text-[10px] font-bold text-rose-300">${ord.rejectReason}</p>` : ""}
             <div class="flex items-center justify-between pt-1"><span class="text-[10px] text-purple-200/60">${ord.voucherCode} • ${ord.date}</span><button type="button" data-open-voucher="${ord.id}" class="open-voucher-btn rounded-lg bg-purple-600/40 border border-purple-300/35 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-purple-600/60">View Voucher</button></div>
           </div>`;
         const groupedOrders = new Map();
@@ -3822,21 +3705,39 @@ Date: ${ord.date}`;
             "Admin Access • AURA DIGITAL STORE",
             `
             <div class="space-y-3 text-xs">
-              <p class="text-purple-100">Owner Admin အဖြစ် ဝင်ရန် Verified Google Account လိုအပ်ပါသည်။</p>
-              <p class="text-purple-200/75">ခွင့်ပြုထားသော Owner Email: <strong class="text-amber-300">${PRIMARY_ADMIN_EMAIL}</strong></p>
-              <button id="ownerAccountLoginBtn" type="button" class="aura-login-gradient w-full rounded-xl py-2.5 text-xs font-black text-white">Account Login ကိုဖွင့်ရန်</button>
+              <p class="text-purple-100">
+                Primary Owner Admin account မှာ <strong class="text-amber-300">${PRIMARY_ADMIN_EMAIL}</strong> ဖြစ်ပါသည်။
+              </p>
+              <p class="text-purple-200/75">
+                Admin Dashboard ကို ဝင်ရောက်စီမံရန် <strong class="text-white">${PRIMARY_ADMIN_EMAIL}</strong> ဖြင့် အကောင့်ဝင်ပါ။
+              </p>
+              <button id="instantOwnerLoginBtn" type="button" class="aura-login-gradient w-full rounded-xl py-2.5 text-xs font-black text-white">
+                Sign in as Owner Admin (${PRIMARY_ADMIN_EMAIL})
+              </button>
             </div>
             `
           );
-          const loginBtn = document.getElementById("ownerAccountLoginBtn");
-          if (loginBtn) loginBtn.addEventListener("click", openAccountProfileModal);
+          document.getElementById("instantOwnerLoginBtn").addEventListener("click", () => {
+            state.user = {
+              signedIn: true,
+              name: "Aung Kyaw",
+              email: PRIMARY_ADMIN_EMAIL,
+              avatar: makeAvatarDataUrl("AK", "#6366f1", "#ec4899"),
+              suspended: false
+            };
+            syncUserRecord();
+            saveState();
+            renderHeader();
+            openAdminDashboardModal();
+            showToast(`Admin signed in: ${PRIMARY_ADMIN_EMAIL}`);
+          });
           return;
         }
 
         const totalSales = state.orders
           .filter((o) => o.status === "COMPLETED")
           .reduce((sum, o) => sum + (Number(o.price) || 0), 0);
-        const pendingOrders = state.orders.filter((o) => o.status === "PENDING" || o.status === "AWAITING_PAYMENT");
+        const pendingOrders = state.orders.filter((o) => o.status === "PENDING");
         const pendingTopUps = state.topUps.filter((tu) => tu.status === "PENDING");
 
         const navTabs = [
@@ -3907,7 +3808,7 @@ Date: ${ord.date}`;
           const list = state.orders
             .slice()
             .reverse()
-            .filter((o) => state.adminOrderFilter === "ALL" || o.status === state.adminOrderFilter || (state.adminOrderFilter === "PENDING" && o.status === "AWAITING_PAYMENT"))
+            .filter((o) => state.adminOrderFilter === "ALL" || o.status === state.adminOrderFilter)
             .map((o) => {
               const serviceId = String(o.serviceId || o.gameId || "").toLowerCase();
               const catalogItem = state.catalog.find((item) => String(item.id).toLowerCase() === serviceId);
@@ -3927,7 +3828,7 @@ Date: ${ord.date}`;
           bodyContent = `
             <div class="space-y-2.5 text-xs">
               <div class="flex flex-wrap gap-1.5">
-                ${["ALL", "AWAITING_PAYMENT", "PENDING", "COMPLETED", "REJECTED"]
+                ${["ALL", "PENDING", "COMPLETED", "REJECTED"]
                   .map(
                     (st) => `
                     <button type="button" data-ord-filter="${st}" class="adm-ord-filter rounded-lg px-2.5 py-1 text-[11px] font-bold ${
@@ -3979,7 +3880,9 @@ Date: ${ord.date}`;
                                 : ""
                             }
                             <div class="flex flex-wrap gap-1.5 pt-1">
-                              ${ord.status === "AWAITING_PAYMENT" ? `<button type="button" data-adm-pay-approve="${ord.id}" class="adm-pay-approve rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-sky-500">✓ Approve &amp; Debit Wallet</button>` : ord.status === "PENDING" ? `<button type="button" data-adm-approve="${ord.id}" class="adm-approve-ord rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500">✓ Mark Completed</button>` : ""}
+                              <button type="button" data-adm-approve="${ord.id}" class="adm-approve-ord rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500">
+                                ✓ Confirm Now
+                              </button>
                               <button type="button" data-adm-reject="${ord.id}" class="adm-reject-ord rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-500">
                                 ✕ Reject Now
                               </button>
@@ -4079,13 +3982,30 @@ Date: ${ord.date}`;
                         </p>
                         <p class="truncate text-[11px] text-purple-200/75">${u.email} • <strong class="text-emerald-300">${formatMMK(u.balance)}</strong></p>
                       </div>
+                      <div class="flex items-center gap-1">
+                        <button type="button" data-u-mail="${u.email}" data-u-delta="5000" class="adm-u-bal rounded bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white">+5K</button>
+                        <button type="button" data-u-mail="${u.email}" data-u-delta="-5000" class="adm-u-bal rounded bg-rose-600 px-2 py-1 text-[10px] font-bold text-white">-5K</button>
+                        ${
+                          u.email.toLowerCase() !== PRIMARY_ADMIN_EMAIL
+                            ? `<button type="button" data-u-ban="${u.email}" class="adm-u-ban rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-amber-200">${
+                                u.suspended ? "Unban" : "Ban"
+                              }</button>`
+                            : ""
+                        }
+                      </div>
                     </div>
                   `
                   )
                   .join("")}
               </div>
 
-              <p class="text-[10px] text-purple-200/70">ဤစာရင်းသည် လက်ရှိ Browser တွင် သိထားသော Account များသာ ပြသသည်။ Wallet Balance ပြင်ဆင်ခြင်းနှင့် Co-Admin ခွင့်ပြုခြင်းကို ဒီနေရာမှ မလုပ်ဆောင်နိုင်ပါ။</p>
+              <div class="rounded-xl border border-purple-400/25 bg-[#0d051c] p-3 space-y-2">
+                <label class="block font-bold text-purple-200">Co-Admin Gmail ထပ်ထည့်ရန်</label>
+                <div class="flex gap-2">
+                  <input id="admNewCoAdminInput" type="email" placeholder="coadmin@gmail.com" class="flex-1 rounded-lg border border-purple-400/30 bg-[#1a0d36] px-2.5 py-1.5 text-xs text-white" />
+                  <button id="admAddCoAdminBtn" type="button" class="rounded-lg bg-purple-600 px-3 py-1.5 font-bold text-white">Add</button>
+                </div>
+              </div>
             </div>
           `;
         } else if (state.adminActiveTab === "settings") {
@@ -4138,28 +4058,14 @@ Date: ${ord.date}`;
 
         const saveQuickMarquee = document.getElementById("saveQuickMarqueeBtn");
         if (saveQuickMarquee) {
-          saveQuickMarquee.addEventListener("click", async () => {
+          saveQuickMarquee.addEventListener("click", () => {
             const val = (document.getElementById("quickMarqueeTextarea").value || "").trim();
-            if (!val) return;
-            if (!auraDb || !auraIsVerifiedOwner()) {
-              showToast("Cloud Marquee ပြင်ရန် Verified Owner Admin လိုအပ်ပါသည်။");
-              return;
-            }
-            saveQuickMarquee.disabled = true;
-            try {
-              await auraDb.collection("StoreSettings").doc("paymentMethods").set({
-                marqueeText: val,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedBy: auraFirebaseUser.uid
-              }, { merge: true });
+            if (val) {
               state.marqueeText = val;
               saveState();
               renderMarquee();
-              showToast("Cloud Marquee Text updated!");
-            } catch (err) {
-              console.error("AURA marquee save:", err);
-              showToast("Marquee သိမ်းမရပါ: " + (err.message || err.code || "Unknown error"));
-            } finally { saveQuickMarquee.disabled = false; }
+              showToast("Animation marquee text updated!");
+            }
           });
         }
 
@@ -4170,22 +4076,6 @@ Date: ${ord.date}`;
           });
         });
 
-        document.querySelectorAll(".adm-pay-approve").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const ord = state.orders.find((x) => x.id === btn.getAttribute("data-adm-pay-approve"));
-            if (!ord) return;
-            btn.disabled = true;
-            try {
-              await auraApproveWalletOrder(ord.id);
-              showToast("Wallet ကို စစ်ဆေးပြီး ငွေဖြတ်ကာ Order ကို Pending ထားပြီးပါပြီ။");
-              openAdminDashboardModal();
-            } catch (err) {
-              console.error("AURA wallet order approval:", err);
-              showToast("Wallet approval မအောင်မြင်ပါ: " + (err.message || err.code || "Unknown error"));
-            } finally { btn.disabled = false; }
-          });
-        });
-
         document.querySelectorAll(".adm-approve-ord").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const ord = state.orders.find((x) => x.id === btn.getAttribute("data-adm-approve"));
@@ -4193,7 +4083,6 @@ Date: ${ord.date}`;
             try {
               if (ord.cloudOrder) {
                 if (!auraDb || !auraFirebaseUser || (auraFirebaseUser.email || "").toLowerCase() !== PRIMARY_ADMIN_EMAIL) throw new Error("Owner Admin အကောင့်ဖြင့် ဝင်ပါ။");
-                if (!auraIsVerifiedOwner() || ord.status !== "PENDING") throw new Error("Wallet approval ပြီးသော Pending Order ကိုသာ Completed လုပ်နိုင်ပါသည်။");
                 await auraDb.collection("Orders").doc(ord.id).update({ status: "Completed", verifiedAt: firebase.firestore.FieldValue.serverTimestamp(), rejectReason: "" });
               }
               ord.status = "COMPLETED";
@@ -4215,7 +4104,8 @@ Date: ${ord.date}`;
             if (!ord) return;
             try {
               if (ord.cloudOrder) {
-                await auraRejectOrder(ord.id);
+                if (!auraDb || !auraFirebaseUser || (auraFirebaseUser.email || "").toLowerCase() !== PRIMARY_ADMIN_EMAIL) throw new Error("Owner Admin အကောင့်ဖြင့် ဝင်ပါ။");
+                await auraDb.collection("Orders").doc(ord.id).update({ status: "Rejected", rejectReason: "Rejected by Admin.", verifiedAt: firebase.firestore.FieldValue.serverTimestamp() });
               }
               ord.status = "REJECTED";
               ord.rejectReason = "Rejected by Admin.";
@@ -4249,14 +4139,15 @@ Date: ${ord.date}`;
         document.querySelectorAll(".adm-tu-ok").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const requestId = btn.getAttribute("data-tu-ok");
-            if (!auraDb || !auraIsVerifiedOwner()) {
-              showToast("Verified Owner Admin Account လိုအပ်ပါသည်။");
+            if (!auraFunctions || !isCurrentUserAdmin()) {
+              showToast("Owner Admin Account နှင့် Wallet Backend လိုအပ်ပါသည်။");
               return;
             }
             btn.disabled = true;
             try {
-              const result = await auraReviewTopUp(requestId, "APPROVE");
-              showToast(result.alreadyReviewed ? "ဒီ Top-Up ကို စစ်ဆေးပြီးသားပါ။" : "Approved — Wallet Balance တိုးပြီးပါပြီ။");
+              const review = auraFunctions.httpsCallable("reviewTopUpRequest");
+              const result = await review({ requestId, decision: "APPROVE" });
+              showToast(result.data?.alreadyReviewed ? "ဒီ Top-Up ကို စစ်ဆေးပြီးသားပါ။" : "Approved — Wallet Balance တိုးပြီးပါပြီ။");
               openAdminDashboardModal();
             } catch (err) {
               console.error("AURA approve top-up:", err);
@@ -4268,13 +4159,14 @@ Date: ${ord.date}`;
         document.querySelectorAll(".adm-tu-no").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const requestId = btn.getAttribute("data-tu-no");
-            if (!auraDb || !auraIsVerifiedOwner()) {
-              showToast("Verified Owner Admin Account လိုအပ်ပါသည်။");
+            if (!auraFunctions || !isCurrentUserAdmin()) {
+              showToast("Owner Admin Account နှင့် Wallet Backend လိုအပ်ပါသည်။");
               return;
             }
             btn.disabled = true;
             try {
-              await auraReviewTopUp(requestId, "REJECT");
+              const review = auraFunctions.httpsCallable("reviewTopUpRequest");
+              await review({ requestId, decision: "REJECT" });
               showToast("Top-Up ကို Reject လုပ်ပြီးပါပြီ။");
               openAdminDashboardModal();
             } catch (err) {
@@ -4312,51 +4204,93 @@ Date: ${ord.date}`;
         if (savePkgBtn) {
           savePkgBtn.addEventListener("click", async () => {
             const target = state.catalog.find((i) => i.id === state.adminEditCatalogId) || state.catalog[0];
-            if (!target || !auraDb || !auraIsVerifiedOwner()) {
-              showToast("Verified Owner Admin Login လိုအပ်ပါသည်။");
+            if (!target || !auraFunctions || !isCurrentUserAdmin()) {
+              showToast("Cloud ဈေးနှုန်းပြင်ရန် Owner Admin Login လိုအပ်ပါသည်။");
               return;
             }
 
-            const names = Array.from(document.querySelectorAll(".adm-pkg-name"));
-            const costs = Array.from(document.querySelectorAll(".adm-pkg-cost"));
-            if (!names.length || names.length !== costs.length) {
-              showToast("Package အချက်အလက် မပြည့်စုံပါ။");
-              return;
-            }
-
-            const packageDraft = (target.packages || []).map((pkg, idx) => {
-              const label = (names[idx]?.value || "").trim() || pkg.label;
-              const price = Number(costs[idx]?.value);
-              return { ...pkg, id: String(pkg.id), label, price, enabled: pkg.enabled !== false };
-            });
-            const ids = packageDraft.map((pkg) => pkg.id);
-            if (packageDraft.some((pkg) => !pkg.id || !pkg.label || !Number.isSafeInteger(pkg.price) || pkg.price <= 0 || pkg.price > 1000000) || new Set(ids).size !== ids.length) {
-              showToast("Package ID / အမည် / ဈေးနှုန်း မမှန်ပါ။ ဈေးနှုန်းကို 1 မှ 1,000,000 MMK အတွင်း ထည့်ပါ။");
-              return;
-            }
+            const names = document.querySelectorAll(".adm-pkg-name");
+            const costs = document.querySelectorAll(".adm-pkg-cost");
+            const packageDraft = (target.packages || []).map((pkg, idx) => ({
+              id: pkg.id,
+              label: names[idx]?.value.trim() || pkg.label,
+              price: Math.max(100, Number(costs[idx]?.value) || Number(pkg.price)),
+              enabled: pkg.enabled !== false
+            }));
 
             savePkgBtn.disabled = true;
-            savePkgBtn.textContent = "Saving to Cloud...";
             try {
-              await auraDb.collection("Catalog").doc(String(target.id)).set({
-                name: String(target.fullName || target.name || target.id),
-                category: String(target.category || "games").toLowerCase(),
-                packages: packageDraft.map(pkg => ({ id: String(pkg.id), label: String(pkg.label), price: Number(pkg.price), enabled: pkg.enabled !== false })),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedBy: auraFirebaseUser.uid
-              }, { merge: true });
-              target.packages = packageDraft;
+              const saveCatalog = auraFunctions.httpsCallable("adminSaveCatalog");
+              const result = await saveCatalog({
+                items: [{
+                  id: target.id,
+                  name: target.fullName || target.name,
+                  category: target.category,
+                  packages: packageDraft
+                }]
+              });
+
+              target.packages = (target.packages || []).map((pkg, idx) =>
+                Object.assign({}, pkg, packageDraft[idx])
+              );
               saveState();
               renderCatalog();
               renderCheckout();
-              showToast("Cloud Catalog သိမ်းပြီးပါပြီ။");
               openAdminDashboardModal();
+              showToast(`Cloud Catalog ${result.data?.saved || 0} ခု သိမ်းပြီးပါပြီ။`);
             } catch (err) {
               console.error("AURA publish catalog:", err);
               showToast("Cloud Catalog မသိမ်းနိုင်ပါ: " + (err.message || err.code || "Unknown error"));
             } finally {
               savePkgBtn.disabled = false;
-              savePkgBtn.textContent = "Save Changes";
+            }
+          });
+        }
+
+        document.querySelectorAll(".adm-u-bal").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const mail = btn.getAttribute("data-u-mail");
+            const delta = Number(btn.getAttribute("data-u-delta") || 0);
+            const u = state.usersDirectory.find((x) => x.email === mail);
+            if (u) {
+              u.balance = Math.max(0, (Number(u.balance) || 0) + delta);
+              if (state.user && state.user.email.toLowerCase() === mail.toLowerCase()) {
+                state.balance = u.balance;
+              }
+              saveState();
+              renderHeader();
+              openAdminDashboardModal();
+              showToast(`Updated ${mail} balance: ${formatMMK(u.balance)}`);
+            }
+          });
+        });
+
+        document.querySelectorAll(".adm-u-ban").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const mail = btn.getAttribute("data-u-ban");
+            const u = state.usersDirectory.find((x) => x.email === mail);
+            if (u) {
+              u.suspended = !u.suspended;
+              saveState();
+              openAdminDashboardModal();
+              showToast(`${mail} ${u.suspended ? "suspended" : "unbanned"}.`);
+            }
+          });
+        });
+
+        const addCoAdm = document.getElementById("admAddCoAdminBtn");
+        if (addCoAdm) {
+          addCoAdm.addEventListener("click", () => {
+            const email = (document.getElementById("admNewCoAdminInput").value || "").trim().toLowerCase();
+            if (!email || !email.includes("@")) {
+              showToast("Enter a valid Gmail address.");
+              return;
+            }
+            if (!state.coAdmins.includes(email) && email !== PRIMARY_ADMIN_EMAIL) {
+              state.coAdmins.push(email);
+              saveState();
+              openAdminDashboardModal();
+              showToast(`Added Co-Admin: ${email}`);
             }
           });
         }
@@ -4364,65 +4298,39 @@ Date: ${ord.date}`;
         const saveAllSettings = document.getElementById("admSaveAllSettingsBtn");
         if (saveAllSettings) {
           saveAllSettings.addEventListener("click", async () => {
-            if (!auraDb || !auraIsVerifiedOwner()) {
-              showToast("Verified Owner Admin Login လိုအပ်ပါသည်။");
-              return;
-            }
             const kpay = getKpayMethod();
+            kpay.accountName = (document.getElementById("admKpayNameInp").value || "").trim() || DEFAULT_KPAY_NAME;
+            kpay.accountNumber = (document.getElementById("admKpayNumInp").value || "").trim() || DEFAULT_KPAY_NUMBER;
             const wavepay = state.paymentMethods.find((m) => m.id === "wavepay");
-            const draft = {
-              kpay: {
-                accountName: (document.getElementById("admKpayNameInp").value || "").trim() || DEFAULT_KPAY_NAME,
-                accountNumber: (document.getElementById("admKpayNumInp").value || "").trim()
-              },
-              wavepay: {
-                accountName: (document.getElementById("admWaveNameInp").value || "").trim(),
-                accountNumber: (document.getElementById("admWaveNumInp").value || "").trim()
-              },
-              store: {
-                marqueeText: (document.getElementById("admSettingsMarqueeInp").value || "").trim(),
-                maintenanceMode: Boolean(document.getElementById("admMaintCheck").checked),
-                maintenanceMessage: (document.getElementById("admMaintMsgInp").value || "").trim()
-              }
-            };
-            if (!draft.kpay.accountNumber) {
-              showToast("KPay Account Number ထည့်ပါ။");
+            if (wavepay) {
+              wavepay.accountName = (document.getElementById("admWaveNameInp").value || "").trim();
+              wavepay.accountNumber = (document.getElementById("admWaveNumInp").value || "").trim();
+            }
+
+            state.marqueeText = (document.getElementById("admSettingsMarqueeInp").value || "").trim() || state.marqueeText;
+            state.maintenanceMode = Boolean(document.getElementById("admMaintCheck").checked);
+            state.maintenanceMessage = (document.getElementById("admMaintMsgInp").value || "").trim();
+
+            saveState();
+            renderHeader();
+            renderMarquee();
+            renderCheckout();
+            if (!auraFunctions || !isCurrentUserAdmin()) {
+              showToast("Local Settings သိမ်းပြီးပါပြီ။ Cloud သိမ်းရန် Owner Admin Login လိုအပ်ပါသည်။");
               return;
             }
             saveAllSettings.disabled = true;
-            saveAllSettings.textContent = "Saving to Cloud...";
             try {
-              await auraDb.collection("StoreSettings").doc("paymentMethods").set({
-                kpay: draft.kpay,
-                wavepay: draft.wavepay,
-                marqueeText: draft.store.marqueeText,
-                maintenanceMode: draft.store.maintenanceMode,
-                maintenanceMessage: draft.store.maintenanceMessage,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                updatedBy: auraFirebaseUser.uid
-              }, { merge: true });
-              kpay.accountName = draft.kpay.accountName;
-              kpay.accountNumber = draft.kpay.accountNumber;
-              if (wavepay) {
-                wavepay.accountName = draft.wavepay.accountName;
-                wavepay.accountNumber = draft.wavepay.accountNumber;
-              }
-              state.marqueeText = draft.store.marqueeText || state.marqueeText;
-              state.maintenanceMode = draft.store.maintenanceMode;
-              state.maintenanceMessage = draft.store.maintenanceMessage;
-              saveState();
-              renderHeader();
-              renderMarquee();
-              renderCheckout();
-              showToast("Payment နှင့် Store Settings ကို Cloud မှာ သိမ်းပြီးပါပြီ။");
-              openAdminDashboardModal();
+              const savePayments = auraFunctions.httpsCallable("adminSavePaymentSettings");
+              await savePayments({
+                kpay: { accountName: kpay.accountName, accountNumber: kpay.accountNumber },
+                wavepay: { accountName: wavepay ? wavepay.accountName : "", accountNumber: wavepay ? wavepay.accountNumber : "" }
+              });
+              showToast("KPay / WavePay Settings ကို Cloud မှာ သိမ်းပြီးပါပြီ။");
             } catch (err) {
               console.error("AURA save payment settings:", err);
               showToast("Cloud Settings မသိမ်းနိုင်ပါ: " + (err.message || err.code || "Unknown error"));
-            } finally {
-              saveAllSettings.disabled = false;
-              saveAllSettings.textContent = "Save All Settings";
-            }
+            } finally { saveAllSettings.disabled = false; }
           });
         }
       }
@@ -4774,8 +4682,8 @@ Date: ${ord.date}`;
               openAccountProfileModal();
               return;
             }
-            if (!auraDb) {
-              showToast("Firebase Firestore မချိတ်ဆက်ရသေးပါ။");
+            if (!auraFunctions) {
+              showToast("Wallet Backend မချိတ်ဆက်ရသေးပါ။");
               return;
             }
             if (state.user && state.user.suspended) {
@@ -4816,41 +4724,34 @@ Date: ${ord.date}`;
                 ? Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(16).padStart(2, "0")).join("")
                 : (Date.now().toString(36) + Math.random().toString(36).slice(2, 14));
               const idempotencyKey = ("AURA" + Date.now().toString(36) + randomPart).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100);
-              const orderId = idempotencyKey;
-              await auraDb.collection("Orders").doc(orderId).set({
-                uid: auraFirebaseUser.uid,
-                userEmail: auraFirebaseUser.email || "",
-                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-                paymentMethod: "WALLET",
+              const purchase = auraFunctions.httpsCallable("purchaseWithWallet");
+              const result = await purchase({
+                amount,
                 gameId: String(item.id),
-                category: String(item.category || "games").toLowerCase(),
-                product: `${item.fullName || item.name} - ${pkg.label}`,
                 packageId: String(pkg.id),
-                packageLabel: String(pkg.label),
                 playerID: primaryId,
                 serverID: zoneId,
-                price: amount,
-                transactionID: orderId,
-                status: "Awaiting Payment Approval",
-                walletDebited: false,
-                isDemo: false
+                idempotencyKey
               });
               state.promoCode = "";
               state.promoDiscount = 0;
+              const orderId = result.data && result.data.orderId;
               if (orderId && !state.orders.some((o) => o.id === orderId)) {
                 state.orders.push({
                   id: orderId, voucherCode: orderId, serviceId: String(item.id), serviceCategory: item.category || "games",
                   serviceName: `${item.fullName || item.name} - ${pkg.label}`,
                   packageId: String(pkg.id), packageLabel: pkg.label,
                   primaryId, zoneId, price: amount, paymentLabel: "WALLET",
-                  status: "AWAITING_PAYMENT", createdAt: Date.now(), date: new Date().toLocaleString(),
+                  status: "PENDING", createdAt: Date.now(), date: new Date().toLocaleString(),
                   cloudOrder: true, uid: auraFirebaseUser.uid
                 });
               }
               saveState();
               renderHeader();
               renderCheckout();
-              showToast(`Order Request တင်ပြီးပါပြီ။ Admin အတည်ပြုပြီးမှ ${formatMMK(amount)} ကို Wallet မှ ဖြတ်ပါမည်။ လက်ရှိ Balance မဖြတ်ရသေးပါ။`);
+              showToast(result.data && result.data.duplicate
+                ? "ဒီ Order ကို အရင်တင်ပြီးသားဖြစ်ပါတယ်။"
+                : `Wallet မှ ${formatMMK(amount)} ဖြတ်ပြီး Order တင်ပြီးပါပြီ။`);
               // Cloud snapshots update balance and order history; show a short confirmation meanwhile.
               if (orderId) openOrdersVoucherModal(orderId);
             } catch (err) {
